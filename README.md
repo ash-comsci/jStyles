@@ -7,7 +7,7 @@ Street-style redesign of jstyles.pro. Prices are gone from the website: customer
 - **New look, one style across the site.** Bold condensed type, caution-tape strip, stickers,
   stencil numbers, retro stripes and a light grain. Built phone-first.
 - **Colours per area.**
-  - jStyles pages (Home, My Work, Contact): Broncos retro orange and sky blue.
+  - jStyles pages (Home, My Work, Contact): Broncos retro orange and light royal blue.
   - WOS Fan Gear (`wos.html`): red, black and white, with product photos on a brushed silver
     backdrop with a red edge so the black gear stands out.
   - Aiden's Army (`aiden-army.html`): green.

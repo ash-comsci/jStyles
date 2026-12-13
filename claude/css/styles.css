@@ -2,7 +2,7 @@
    jStyles — street-style theme
    Mobile-first. Breakpoints: 640px (tablet), 1000px (desktop).
    One set of components, four colour themes set on <body data-theme>:
-     jstyles     → retro Broncos orange + sky blue (home, My Work, Contact)
+     jstyles     → retro Broncos orange + light royal blue (home, My Work, Contact)
      wos         → red, black & white (WOS Fan Gear)
      aiden       → green (Aiden's Army)
      tournament  → royal blue + gold (Tournament Merch)
@@ -21,12 +21,12 @@
   --accent: #fb4f14;        /* Broncos orange */
   --accent-text: #ff7a45;   /* orange that reads on dark */
   --accent-ink: #111418;    /* text on orange */
-  --accent-2: #7cc6ee;      /* retro sky blue */
+  --accent-2: #4a7fd6;      /* light royal blue */
   --accent-2-ink: #0b1b27;
   --paper: #f3ede1;         /* product photo backdrop */
   --stripe-1: #fb4f14;
   --stripe-2: #f6f1e7;
-  --stripe-3: #7cc6ee;
+  --stripe-3: #4a7fd6;
 }
 [data-theme="wos"],
 .theme-wos {
@@ -377,7 +377,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero-num-2 { left: auto; right: 2%; -webkit-text-stroke-color: var(--accent-2); transform: rotate(-4deg); }
 .footer-nums { display: flex; gap: 10px; margin-top: 12px; font-size: 2.4rem; line-height: 1; }
 .footer-nums span { color: transparent; -webkit-text-stroke: 1.5px #fb4f14; }
-.footer-nums span + span { -webkit-text-stroke-color: #7cc6ee; }
+.footer-nums span + span { -webkit-text-stroke-color: #4a7fd6; }
 
 /* ─── Store tiles ───────────────────────────────────────── */
 .tile-grid { display: grid; gap: 16px; }

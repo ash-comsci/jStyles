@@ -391,9 +391,9 @@ function sendCustomerEmail_(order) {
   const c = order.customer;
   const body =
     '<p>Hi ' + esc_(c.firstName) + ', thanks for your order request! Here\'s what you asked for.</p>' +
-    '<p style="font-size:13px;color:#9a9aa2;margin:0 0 16px;">Reference <strong style="color:#7cc6ee;">' + esc_(order.orderId) + '</strong></p>' +
+    '<p style="font-size:13px;color:#9a9aa2;margin:0 0 16px;">Reference <strong style="color:#4a7fd6;">' + esc_(order.orderId) + '</strong></p>' +
     itemsTable_(order, false) +
-    '<div style="margin:24px 0 0;padding:16px;border-radius:8px;background:#1d1d21;border-left:4px solid #7cc6ee;">' +
+    '<div style="margin:24px 0 0;padding:16px;border-radius:8px;background:#1d1d21;border-left:4px solid #4a7fd6;">' +
     '<strong>' + esc_(CONFIG.PRICING_NOTE) + '</strong><br>' +
     'We\'ll reply to this email with your total and how to pay. Please don\'t send payment until you hear from us.</div>' +
     '<p style="margin-top:20px;">Fulfillment: <strong>' + esc_(c.fulfillment) + '</strong>' +
@@ -451,7 +451,7 @@ function addCalendarEvent_(order) {
 function emailShell_(title, inner) {
   return '<div style="background:#0b0d10;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">' +
     '<div style="max-width:600px;margin:0 auto;background:#14171c;border-radius:10px;overflow:hidden;color:#f6f1e7;">' +
-    '<div style="height:6px;background:#fb4f14;"></div><div style="height:3px;background:#f6f1e7;"></div><div style="height:6px;background:#7cc6ee;"></div>' +
+    '<div style="height:6px;background:#fb4f14;"></div><div style="height:3px;background:#f6f1e7;"></div><div style="height:6px;background:#4a7fd6;"></div>' +
     '<div style="padding:22px 28px;">' +
     '<div style="font-size:12px;letter-spacing:3px;font-weight:900;color:#fb4f14;">JSTYLES</div>' +
     '<div style="font-size:28px;font-weight:900;margin-top:4px;text-transform:uppercase;">' + title + '</div></div>' +
