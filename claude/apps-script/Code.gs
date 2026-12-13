@@ -94,6 +94,7 @@ const SEED_PRODUCTS = [
   ['aa-fitted', "Aiden's Army Fitted Hat", "Aiden's Army", 30, '', true],
   ['grind-hoodie', 'The Grind Hoodie', 'Tournament Merch', 60, '', true],
   ['613-hoodie', '613 Showdown Hoodie', 'Tournament Merch', 60, '', true],
+  ['wc27-hoodie', 'Warrior Classic 2027 Hoodie', 'Tournament Merch', '', '', true], // add your price in the Products tab
   ['wc-hoodie', 'Warrior Classic Hoodie', 'Tournament Merch', 60, '', false],
   ['wc-tee', 'Warrior Classic Tee', 'Tournament Merch', 25, '', false],
   ['ash-hoodie', 'All Saints Harmonics Hoodie', 'All Saints Harmonics', 40, '', true]
