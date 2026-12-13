@@ -11,7 +11,7 @@ Street-style redesign of jstyles.pro. Prices are gone from the website: customer
   - WOS Fan Gear (`wos.html`): red, black and white, with product photos on a brushed silver
     backdrop with a red edge so the black gear stands out.
   - Aiden's Army (`aiden-army.html`): green.
-  - Tournament Merch (`tournament.html`): royal blue and gold.
+  - Tournament Merch (`tournament.html`): Broncos orange and navy blue, with the Warrior Classic 2027 crest.
 - **Easier navigation.** One menu on every page: Home, Shop (the three stores), My Work, Custom, Contact.
   On phones it opens full screen; on a computer, Shop is a dropdown.
 - **No pricing anywhere on the site.** Product cards, the product view, the request list and the

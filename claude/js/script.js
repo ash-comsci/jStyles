@@ -40,7 +40,7 @@ const COLLECTIONS = [
   { id: 'fan-gear', page: 'wos.html', theme: 'wos', num: '01', name: 'WOS Fan Gear', eyebrow: 'West Ottawa Soccer',
     blurb: 'Official club fan gear: hoodies, tees, tanks, sweats and caps.', image: 'logos/wos_logo.webp' },
   { id: 'tournament', page: 'tournament.html', theme: 'tournament', num: '02', name: 'Tournament Merch', eyebrow: 'Event drops',
-    blurb: 'Limited-run merch from the tournaments we kit out.', image: 'logos/613.webp' },
+    blurb: 'Limited-run merch from the tournaments we kit out.', image: 'logos/wc27_logo.webp' },
   { id: 'aiden-army', page: 'aiden-army.html', theme: 'aiden', num: '03', name: "Aiden's Army", eyebrow: 'Fundraiser',
     blurb: 'Fundraiser apparel. Wear it and show your support.', image: 'logos/aiden.webp' }
 ];
