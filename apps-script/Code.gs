@@ -2,38 +2,52 @@
  * ════════════════════════════════════════════════════════════
  *  jStyles — Google Apps Script backend (Code.gs)
  * ════════════════════════════════════════════════════════════
- *  Receives JSON from script.js and:
- *    • logs every order line to the "Orders" sheet (ORDER column = stream)
- *    • checks prices / stock / active flags against the "Products" sheet
+ *  The website no longer shows prices. Customers send an ORDER REQUEST
+ *  and you confirm the price by email. This script receives the JSON
+ *  that script.js sends and:
+ *    • logs every order line to ONE master "Orders" sheet. The ORDER
+ *      column names the stream: WOS Fan Gear, Tournament Merch,
+ *      Aiden's Army or jStyles
+ *    • fills the price columns with YOUR reference prices from the
+ *      Products sheet (internal only, never sent to the customer)
+ *    • checks stock / active flags against the "Products" sheet
  *    • logs custom-merch requests to "Custom Requests"
- *    • emails the customer + jStyles, and adds a Calendar entry per order
- *    • returns JSON: { ok: true, orderId, total }  or  { ok: false, message }
+ *    • emails the customer an HTML confirmation (items, colours, sizes,
+ *      and "pricing will be confirmed by email"), emails you a copy,
+ *      and adds a Calendar entry per order
+ *    • returns JSON: { ok: true, orderId, count }  or  { ok: false, message }
  *
  *  SETUP (one time)
- *    1. Create a Google Sheet → Extensions → Apps Script → paste this file.
- *    2. Run  setup()  once from the editor and approve the permissions.
- *       It creates the three tabs and fills Products with the starter catalog.
- *    3. Deploy → New deployment → type "Web app"
+ *    1. Open the Google Sheet → Extensions → Apps Script → paste this file.
+ *    2. Check the CONFIG block below (emails, calendar, sheet id).
+ *    3. Run  setup()  once from the editor and approve the permissions.
+ *       It creates the three tabs and fills Products with the starter list.
+ *    4. Deploy → New deployment → type "Web app"
  *         Execute as: Me      Who has access: Anyone
- *    4. Copy the /exec URL into CONFIG.APPS_SCRIPT_URL in script.js.
- *    After editing this code: Deploy → Manage deployments → Edit → Version:
- *    "New version". (A brand-new deployment gives you a NEW url.)
+ *    5. Copy the /exec URL into CONFIG.APPS_SCRIPT_URL in script.js.
  *
- *  Also accepts the payloads sent by the older WOS / Aiden's Army order
- *  pages (orderPage / tournament fields, price instead of unitPrice).
+ *  UPDATING AN EXISTING DEPLOYMENT (keeps the same URL)
+ *    Deploy → Manage deployments → ✏️ Edit → Version: "New version" → Deploy.
+ *    (A brand-new deployment gives you a NEW url.)
+ *
+ *  Still accepts the payloads sent by the older pages (price fields,
+ *  orderPage / tournament) so nothing breaks while you switch over.
  * ════════════════════════════════════════════════════════════
  */
 
+/* ─── SETTINGS: fill these in ───────────────────────────────── */
 const CONFIG = {
   BRAND: 'jStyles',
   OWNER_EMAIL: 'jstyles.pro@gmail.com',     // gets a copy of every order/request
-  PAYMENT_EMAIL: 'jstyles.pro@gmail.com',   // where customers send e-transfers
-  SPREADSHEET_ID: '',                       // leave blank when the script is bound to the sheet
+  PAYMENT_EMAIL: 'jstyles.pro@gmail.com',   // shown to you in the owner email as a reminder
+  SPREADSHEET_ID: '',                       // blank when this script is opened from the Sheet (Extensions → Apps Script)
+  CALENDAR_ID: '',                          // blank = your default calendar
   TIMEZONE: 'America/Toronto',
   SEND_CUSTOMER_EMAIL: true,
   SEND_OWNER_EMAIL: true,
   ADD_CALENDAR_EVENT: true,
-  CALENDAR_ID: '',                          // blank = your default calendar
+  DEFAULT_STREAM: 'jStyles',                // ORDER column value when a page doesn't say
+  PRICING_NOTE: 'Pricing will be confirmed by email.',
   MAX_ITEMS: 60,
   MAX_QTY_PER_LINE: 50
 };
@@ -44,6 +58,9 @@ const SHEETS = {
   PRODUCTS: 'Products'
 };
 
+// Same columns as before, so your existing Orders sheet keeps working.
+// Unit Price / Line Total / Order Total are YOUR reference prices from the
+// Products sheet. They are never shown on the website or to the customer.
 const ORDER_HEADERS = [
   'Timestamp', 'Order ID', 'ORDER', 'Status', 'Payment', 'First Name', 'Last Name', 'Email', 'Phone',
   'Fulfillment', 'Product ID', 'Product', 'Colour', 'Size', 'Option', 'Qty', 'Unit Price',
@@ -55,8 +72,11 @@ const CUSTOM_HEADERS = [
 ];
 const PRODUCT_HEADERS = ['Product ID', 'Name', 'Collection', 'Price', 'Stock', 'Active'];
 
-// Starter rows for the Products sheet (used by setup() only).
-// Stock blank = unlimited. Active FALSE = hidden / closed.
+const STATUS_NEW = 'New – confirm price';
+
+// Starter rows for the Products sheet (used by setup() only; it never
+// overwrites rows you already have). Price = your private reference price.
+// Stock blank = unlimited. Active FALSE = hidden / closed on the website.
 const SEED_PRODUCTS = [
   ['wos-hoodie', 'Elite Sideline Hoodie', 'WOS Fan Gear', 60, '', true],
   ['wos-quarter-zip', 'Sideline Quarter Zip', 'WOS Fan Gear', 55, '', true],
@@ -66,12 +86,15 @@ const SEED_PRODUCTS = [
   ['wos-mens-tank', "Men's Tank Top", 'WOS Fan Gear', 25, '', true],
   ['wos-sweats', 'Sideline Sweats', 'WOS Fan Gear', 30, '', true],
   ['wos-cap', 'Ball Cap', 'WOS Fan Gear', 25, '', true],
+  ['wos-snapback', 'Snapback Trucker Cap', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
+  ['wos-toque', 'Cuffed Toque', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
   ['aa-hoodie', "Aiden's Army Hoodie", "Aiden's Army", 60, '', true],
   ['aa-tee', "Aiden's Army Tee", "Aiden's Army", 25, '', true],
   ['aa-cap', "Aiden's Army Ball Cap", "Aiden's Army", 25, '', true],
   ['aa-fitted', "Aiden's Army Fitted Hat", "Aiden's Army", 30, '', true],
   ['grind-hoodie', 'The Grind Hoodie', 'Tournament Merch', 60, '', true],
   ['613-hoodie', '613 Showdown Hoodie', 'Tournament Merch', 60, '', true],
+  ['wc27-hoodie', 'Warrior Classic 2027 Hoodie', 'Tournament Merch', '', '', true], // add your price in the Products tab
   ['wc-hoodie', 'Warrior Classic Hoodie', 'Tournament Merch', 60, '', false],
   ['wc-tee', 'Warrior Classic Tee', 'Tournament Merch', 25, '', false],
   ['ash-hoodie', 'All Saints Harmonics Hoodie', 'All Saints Harmonics', 40, '', true]
@@ -81,7 +104,7 @@ const SEED_PRODUCTS = [
    ENTRY POINTS
    ════════════════════════════════════════════════════════════ */
 
-/** GET  ?action=catalog  → live prices / stock for the storefront. */
+/** GET  ?action=catalog  → stock + open/closed for the website (no prices). */
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || '';
   if (action === 'catalog') {
@@ -90,7 +113,7 @@ function doGet(e) {
   return json_({ ok: true, service: CONFIG.BRAND + ' orders', time: new Date().toISOString() });
 }
 
-/** POST  JSON body (sent as text/plain) → order or custom request. */
+/** POST  JSON body (sent as text/plain) → order request or custom request. */
 function doPost(e) {
   let payload;
   try {
@@ -109,7 +132,7 @@ function doPost(e) {
 }
 
 /* ════════════════════════════════════════════════════════════
-   ORDERS
+   ORDER REQUESTS
    ════════════════════════════════════════════════════════════ */
 function handleOrder_(p) {
   const customer = p.customer || {};
@@ -125,20 +148,21 @@ function handleOrder_(p) {
   if (!isEmail_(c.email)) throw userError_('Please enter a valid email address.');
 
   const rawItems = Array.isArray(p.items) ? p.items : [];
-  if (!rawItems.length) throw userError_('Your bag is empty.');
-  if (rawItems.length > CONFIG.MAX_ITEMS) throw userError_('That order has too many lines. Please contact us for bulk orders.');
+  if (!rawItems.length) throw userError_('Your request list is empty.');
+  if (rawItems.length > CONFIG.MAX_ITEMS) throw userError_('That request has too many lines. Please contact us for bulk orders.');
 
   const orderId = clean_(p.orderId, 60) || 'JS-' + Utilities.getUuid().slice(0, 8).toUpperCase();
-  const defaultStream = clean_(p.orderPage || p.tournament, 80) || 'jStyles Shop';
+  const defaultStream = streamName_(p.orderPage || p.tournament);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const ordersSheet = getSheet_(SHEETS.ORDERS, ORDER_HEADERS);
 
-    // Duplicate protection: the storefront re-sends the same orderId on retry.
-    const existing = findOrderTotal_(ordersSheet, orderId);
-    if (existing !== null) return { ok: true, orderId: orderId, total: existing, duplicate: true };
+    // Duplicate protection: the website re-sends the same orderId on retry.
+    if (orderExists_(ordersSheet, orderId)) {
+      return { ok: true, orderId: orderId, count: countQty_(rawItems), duplicate: true };
+    }
 
     const catalog = readCatalogRows_();
     const items = rawItems.map(function (it) {
@@ -146,42 +170,44 @@ function handleOrder_(p) {
       if (!(qty >= 1 && qty <= CONFIG.MAX_QTY_PER_LINE)) throw userError_('Invalid quantity for ' + clean_(it.productName, 80) + '.');
       const id = clean_(it.productId, 60);
       const row = id ? catalog[id] : null;
-      let unitPrice = Number(it.unitPrice != null ? it.unitPrice : it.price) || 0;
-      let verified = false;
+      let refPrice = null;   // your private reference price, for the sheet and your email only
 
       if (row) {
-        if (row.active === false) throw userError_(row.name + ' is no longer available. Please remove it from your bag.');
+        if (row.active === false) throw userError_(row.name + ' is no longer available. Please remove it from your list.');
         if (typeof row.stock === 'number' && row.stock < qty) {
           throw userError_(row.stock > 0 ? 'Only ' + row.stock + ' left of ' + row.name + '. Please lower the quantity.' : row.name + ' just sold out.');
         }
-        unitPrice = row.price;   // the sheet price always wins
-        verified = true;
+        refPrice = row.price || null;
       }
 
       return {
         productId: id,
         productName: clean_(it.productName, 120) || (row && row.name) || 'Item',
-        stream: clean_(it.collection, 80) || defaultStream,
+        stream: clean_(it.collection, 80) ? streamName_(it.collection) : defaultStream,
         color: clean_(it.color, 40),
         size: clean_(it.size, 40),
         option: clean_(it.option, 60),
         qty: qty,
-        unitPrice: unitPrice,
-        subtotal: Math.round(unitPrice * qty * 100) / 100,
-        verified: verified
+        refPrice: refPrice,
+        refLine: refPrice === null ? null : Math.round(refPrice * qty * 100) / 100,
+        inCatalog: !!row
       };
     });
 
-    const total = items.reduce(function (s, i) { return s + i.subtotal; }, 0);
+    const priced = items.every(function (i) { return i.refLine !== null; });
+    const refTotal = items.reduce(function (s, i) { return s + (i.refLine || 0); }, 0);
     const count = items.reduce(function (s, i) { return s + i.qty; }, 0);
     const now = new Date();
 
     const rows = items.map(function (i) {
       return [
-        now, orderId, i.stream, i.verified ? 'New' : 'New – check price', 'Unpaid',
+        now, orderId, i.stream, STATUS_NEW, 'Unpaid',
         c.firstName, c.lastName, c.email, c.phone, c.fulfillment,
-        i.productId, i.productName, i.color, i.size, i.option, i.qty, i.unitPrice,
-        i.subtotal, total, c.notes, clean_(p.source, 40) || 'legacy-page'
+        i.productId, i.productName, i.color, i.size, i.option, i.qty,
+        i.refPrice === null ? '' : i.refPrice,
+        i.refLine === null ? '' : i.refLine,
+        priced ? refTotal : '',
+        c.notes, clean_(p.source, 40) || 'legacy-page'
       ];
     });
     ordersSheet.getRange(ordersSheet.getLastRow() + 1, 1, rows.length, ORDER_HEADERS.length).setValues(rows);
@@ -189,25 +215,39 @@ function handleOrder_(p) {
     decrementStock_(items);
     SpreadsheetApp.flush();
 
-    const order = { orderId: orderId, customer: c, items: items, total: total, count: count, date: now,
-      paymentNote: clean_(p.paymentNote, 400) };  // optional: replaces the e-transfer instructions (e.g. School Cash)
+    const order = { orderId: orderId, customer: c, items: items, count: count, date: now,
+      priced: priced, refTotal: refTotal };
     // Side effects shouldn't fail the order once it is safely logged.
     safely_(function () { if (CONFIG.SEND_CUSTOMER_EMAIL) sendCustomerEmail_(order); }, 'customer email');
     safely_(function () { if (CONFIG.SEND_OWNER_EMAIL) sendOwnerEmail_(order); }, 'owner email');
     safely_(function () { if (CONFIG.ADD_CALENDAR_EVENT) addCalendarEvent_(order); }, 'calendar');
 
-    return { ok: true, orderId: orderId, total: total, count: count };
+    return { ok: true, orderId: orderId, count: count };
   } finally {
     lock.releaseLock();
   }
 }
 
-function findOrderTotal_(sheet, orderId) {
-  if (sheet.getLastRow() < 2) return null;
-  const hit = sheet.getRange(2, 2, sheet.getLastRow() - 1, 1)
+function orderExists_(sheet, orderId) {
+  if (sheet.getLastRow() < 2) return false;
+  return !!sheet.getRange(2, 2, sheet.getLastRow() - 1, 1)
     .createTextFinder(orderId).matchEntireCell(true).findNext();
-  if (!hit) return null;
-  return Number(sheet.getRange(hit.getRow(), ORDER_HEADERS.indexOf('Order Total') + 1).getValue()) || 0;
+}
+
+function countQty_(items) {
+  return items.reduce(function (s, i) { return s + (Math.floor(Number(i.qty)) || 0); }, 0);
+}
+
+/** Maps whatever a page sends to the ORDER column name. */
+function streamName_(v) {
+  const s = clean_(v, 80);
+  if (!s) return CONFIG.DEFAULT_STREAM;
+  const k = s.toLowerCase();
+  if (k.indexOf('wos') === 0 || k.indexOf('west ottawa') >= 0 || k === 'fan-gear') return 'WOS Fan Gear';
+  if (k.indexOf('aiden') >= 0) return "Aiden's Army";
+  if (k.indexOf('tournament') >= 0) return 'Tournament Merch';
+  if (k === 'jstyles shop') return CONFIG.DEFAULT_STREAM;
+  return s;
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -229,8 +269,18 @@ function handleCustomRequest_(p) {
   if (!isEmail_(r.email)) throw userError_('Please enter a valid email address.');
   if (!r.details) throw userError_('Please tell us a little about your idea.');
 
-  const sheet = getSheet_(SHEETS.CUSTOM, CUSTOM_HEADERS);
-  sheet.appendRow([new Date(), r.requestId, 'New', r.name, r.email, r.phone, r.group, r.items, r.quantity, r.deadline, r.details]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getSheet_(SHEETS.CUSTOM, CUSTOM_HEADERS);
+    if (sheet.getLastRow() >= 2 && sheet.getRange(2, 2, sheet.getLastRow() - 1, 1)
+      .createTextFinder(r.requestId).matchEntireCell(true).findNext()) {
+      return { ok: true, requestId: r.requestId, duplicate: true };
+    }
+    sheet.appendRow([new Date(), r.requestId, 'New', r.name, r.email, r.phone, r.group, r.items, r.quantity, r.deadline, r.details]);
+  } finally {
+    lock.releaseLock();
+  }
 
   safely_(function () {
     MailApp.sendEmail({
@@ -239,7 +289,7 @@ function handleCustomRequest_(p) {
       subject: 'Custom merch request — ' + r.name + (r.group ? ' (' + r.group + ')' : ''),
       htmlBody: emailShell_('New custom request',
         table_([
-          ['Name', r.name], ['Email', r.email], ['Phone', r.phone], ['Team / group', r.group],
+          ['Reference', r.requestId], ['Name', r.name], ['Email', r.email], ['Phone', r.phone], ['Team / group', r.group],
           ['Items', r.items], ['Quantity', r.quantity], ['Needed by', r.deadline]
         ]) + '<p style="margin:18px 0 6px;font-weight:700;">Details</p><p style="white-space:pre-wrap;margin:0;">' + esc_(r.details) + '</p>')
     });
@@ -253,7 +303,7 @@ function handleCustomRequest_(p) {
       subject: 'We got your custom merch request',
       htmlBody: emailShell_('Thanks, ' + esc_(r.name.split(' ')[0]) + '!',
         '<p>We received your custom merch request and will reach out within 1–2 days to talk through design, pricing and timing.</p>' +
-        '<p style="color:#888;">Reference: ' + esc_(r.requestId) + '</p>')
+        '<p style="color:#9a9aa2;">Reference: ' + esc_(r.requestId) + '</p>')
     });
   }, 'custom customer email');
 
@@ -283,13 +333,13 @@ function readCatalogRows_() {
   return out;
 }
 
-/** Public shape for the storefront (no row numbers). */
+/** Public shape for the website: open/closed and stock only. No prices. */
 function readCatalog_() {
   const rows = readCatalogRows_();
   const out = {};
   Object.keys(rows).forEach(function (id) {
     const r = rows[id];
-    out[id] = { price: r.price, active: r.active };
+    out[id] = { active: r.active };
     if (typeof r.stock === 'number' && !isNaN(r.stock)) out[id].stock = r.stock;
   });
   return out;
@@ -312,56 +362,72 @@ function decrementStock_(items) {
 /* ════════════════════════════════════════════════════════════
    EMAILS + CALENDAR
    ════════════════════════════════════════════════════════════ */
-function itemsTable_(order) {
+
+/** Items table. withPrices = true only for YOUR copy. */
+function itemsTable_(order, withPrices) {
+  const cell = 'padding:10px 0;border-bottom:1px solid #2a2a2e;';
   const rows = order.items.map(function (i) {
     const variant = [i.color, i.size, i.option].filter(String).join(' · ');
     return '<tr>' +
-      '<td style="padding:10px 0;border-bottom:1px solid #2a2a2e;"><strong>' + esc_(i.productName) + '</strong><br><span style="color:#9a9aa2;font-size:13px;">' + esc_(variant) + ' · ' + esc_(i.stream) + '</span></td>' +
-      '<td style="padding:10px 0;border-bottom:1px solid #2a2a2e;text-align:center;">' + i.qty + '</td>' +
-      '<td style="padding:10px 0;border-bottom:1px solid #2a2a2e;text-align:right;">' + money_(i.subtotal) + '</td></tr>';
+      '<td style="' + cell + '"><strong>' + esc_(i.productName) + '</strong><br><span style="color:#9a9aa2;font-size:13px;">' +
+        esc_(variant || '—') + ' · ' + esc_(i.stream) + '</span></td>' +
+      '<td style="' + cell + 'text-align:center;">' + i.qty + '</td>' +
+      (withPrices ? '<td style="' + cell + 'text-align:right;">' + (i.refLine === null ? '<span style="color:#ff5d6c;">not set</span>' : money_(i.refLine)) + '</td>' : '') +
+      '</tr>';
   }).join('');
+  const head = '<tr><th align="left" style="color:#9a9aa2;font-size:12px;letter-spacing:1px;">ITEM</th>' +
+    '<th style="color:#9a9aa2;font-size:12px;letter-spacing:1px;">QTY</th>' +
+    (withPrices ? '<th align="right" style="color:#9a9aa2;font-size:12px;letter-spacing:1px;">REF PRICE</th>' : '') + '</tr>';
+  const foot = withPrices
+    ? '<tr><td colspan="2" style="padding:14px 0 0;font-weight:700;">Reference total (' + order.count + ' items)</td>' +
+      '<td style="padding:14px 0 0;text-align:right;font-size:20px;font-weight:900;color:#fb4f14;">' +
+      (order.priced ? money_(order.refTotal) : 'check prices') + '</td></tr>'
+    : '<tr><td style="padding:14px 0 0;font-weight:700;">Total items</td><td style="padding:14px 0 0;text-align:center;font-weight:700;">' + order.count + '</td></tr>';
   return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:15px;">' +
-    '<tr><th align="left" style="color:#9a9aa2;font-size:12px;letter-spacing:1px;">ITEM</th><th style="color:#9a9aa2;font-size:12px;">QTY</th><th align="right" style="color:#9a9aa2;font-size:12px;">TOTAL</th></tr>' +
-    rows +
-    '<tr><td colspan="2" style="padding:14px 0 0;font-weight:700;">Total (' + order.count + ' items)</td><td style="padding:14px 0 0;text-align:right;font-size:22px;font-weight:900;color:#ff5a1f;">' + money_(order.total) + '</td></tr></table>';
+    head + rows + foot + '</table>';
 }
 
 function sendCustomerEmail_(order) {
   const c = order.customer;
   const body =
-    '<p>Hi ' + esc_(c.firstName) + ', thanks for your order! Here\'s your summary.</p>' +
-    '<p style="font-size:13px;color:#9a9aa2;margin:0 0 16px;">Order <strong style="color:#8fd3ff;">' + esc_(order.orderId) + '</strong></p>' +
-    itemsTable_(order) +
-    '<div style="margin:24px 0 0;padding:16px;border-radius:10px;background:#1d1d21;border-left:4px solid #ff5a1f;">' +
-    '<strong>Next step — payment</strong><br>' + (order.paymentNote
-      ? 'Total: <strong>' + money_(order.total) + '</strong>. ' + esc_(order.paymentNote)
-      : 'Please send <strong>' + money_(order.total) + '</strong> by Interac e-transfer to <strong>' + esc_(CONFIG.PAYMENT_EMAIL) + '</strong> and put <strong>' + esc_(order.orderId) + '</strong> in the message.') + '</div>' +
-    '<p style="margin-top:20px;">Fulfillment: <strong>' + esc_(c.fulfillment) + '</strong>. We\'ll be in touch when your gear is ready.</p>';
+    '<p>Hi ' + esc_(c.firstName) + ', thanks for your order request! Here\'s what you asked for.</p>' +
+    '<p style="font-size:13px;color:#9a9aa2;margin:0 0 16px;">Reference <strong style="color:#7cc6ee;">' + esc_(order.orderId) + '</strong></p>' +
+    itemsTable_(order, false) +
+    '<div style="margin:24px 0 0;padding:16px;border-radius:8px;background:#1d1d21;border-left:4px solid #7cc6ee;">' +
+    '<strong>' + esc_(CONFIG.PRICING_NOTE) + '</strong><br>' +
+    'We\'ll reply to this email with your total and how to pay. Please don\'t send payment until you hear from us.</div>' +
+    '<p style="margin-top:20px;">Fulfillment: <strong>' + esc_(c.fulfillment) + '</strong>' +
+    (c.notes ? '<br>Your notes: ' + esc_(c.notes) : '') + '</p>' +
+    '<p>Need to change something? Just reply to this email.</p>';
   MailApp.sendEmail({
     to: c.email,
     replyTo: CONFIG.OWNER_EMAIL,
     name: CONFIG.BRAND,
-    subject: 'Your ' + CONFIG.BRAND + ' order ' + order.orderId,
-    htmlBody: emailShell_('Order confirmed', body)
+    subject: 'Your ' + CONFIG.BRAND + ' order request ' + order.orderId,
+    htmlBody: emailShell_('Request received', body)
   });
 }
 
 function sendOwnerEmail_(order) {
   const c = order.customer;
   const streams = unique_(order.items.map(function (i) { return i.stream; })).join(', ');
-  const unverified = order.items.some(function (i) { return !i.verified; });
+  const missing = order.items.some(function (i) { return !i.inCatalog || i.refLine === null; });
   const body =
+    '<p style="margin:0 0 14px;padding:10px 12px;background:#1d1d21;border-left:4px solid #fb4f14;">' +
+    'The customer has <strong>not</strong> seen a price. Reply to this email (it goes to ' + esc_(c.email) + ') with their total and payment details' +
+    (CONFIG.PAYMENT_EMAIL ? ' (e-transfer to ' + esc_(CONFIG.PAYMENT_EMAIL) + ')' : '') + ', then set Status in the Orders sheet.</p>' +
     table_([
-      ['Order', order.orderId], ['Stream', streams], ['Name', c.firstName + ' ' + c.lastName],
+      ['Order', order.orderId], ['ORDER stream', streams], ['Name', c.firstName + ' ' + c.lastName],
       ['Email', c.email], ['Phone', c.phone], ['Fulfillment', c.fulfillment], ['Notes', c.notes]
     ]) +
-    (unverified ? '<p style="color:#ff5d6c;font-weight:700;">⚠ Some items weren\'t in the Products sheet — double-check the prices.</p>' : '') +
-    '<div style="height:16px"></div>' + itemsTable_(order);
+    (missing ? '<p style="color:#ff5d6c;font-weight:700;">⚠ Some items have no price in the Products sheet. Check them before you reply.</p>' : '') +
+    '<div style="height:16px"></div>' + itemsTable_(order, true) +
+    '<p style="color:#9a9aa2;font-size:12px;margin-top:10px;">Reference prices come from your Products sheet and are for you only.</p>';
   MailApp.sendEmail({
     to: CONFIG.OWNER_EMAIL,
     replyTo: c.email,
-    subject: 'New order ' + order.orderId + ' — ' + c.firstName + ' ' + c.lastName + ' — ' + money_(order.total),
-    htmlBody: emailShell_('New order · ' + esc_(streams), body)
+    subject: 'New order request ' + order.orderId + ' — ' + c.firstName + ' ' + c.lastName + ' — ' + streams + ' (' + order.count + (order.count === 1 ? ' item)' : ' items)'),
+    htmlBody: emailShell_('New order request · ' + esc_(streams), body)
   });
 }
 
@@ -369,26 +435,28 @@ function addCalendarEvent_(order) {
   const cal = CONFIG.CALENDAR_ID ? CalendarApp.getCalendarById(CONFIG.CALENDAR_ID) : CalendarApp.getDefaultCalendar();
   if (!cal) return;
   const c = order.customer;
+  const streams = unique_(order.items.map(function (i) { return i.stream; })).join(', ');
   const lines = order.items.map(function (i) {
     return i.qty + ' × ' + i.productName + ' (' + [i.color, i.size, i.option].filter(String).join(', ') + ') — ' + i.stream;
   });
   const start = order.date;
   const end = new Date(start.getTime() + 15 * 60 * 1000);
   cal.createEvent(
-    '🧢 ' + CONFIG.BRAND + ' order — ' + c.firstName + ' ' + c.lastName + ' (' + money_(order.total) + ')',
+    '🧢 ' + CONFIG.BRAND + ' order — ' + c.firstName + ' ' + c.lastName + ' (' + streams + ', ' + order.count + (order.count === 1 ? ' item)' : ' items)'),
     start, end,
-    { description: 'Order ' + order.orderId + '\n' + c.email + (c.phone ? ' · ' + c.phone : '') + '\n' + c.fulfillment + '\n\n' + lines.join('\n') + (c.notes ? '\n\nNotes: ' + c.notes : '') }
+    { description: 'Order ' + order.orderId + ' · price to confirm by email\n' + c.email + (c.phone ? ' · ' + c.phone : '') + '\n' + c.fulfillment + '\n\n' + lines.join('\n') + (c.notes ? '\n\nNotes: ' + c.notes : '') }
   );
 }
 
 function emailShell_(title, inner) {
-  return '<div style="background:#0a0a0b;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">' +
-    '<div style="max-width:600px;margin:0 auto;background:#141416;border-radius:14px;overflow:hidden;color:#f5f2ed;">' +
-    '<div style="padding:22px 28px;background:linear-gradient(90deg,#ff5a1f,#ff7a18);color:#0a0a0b;">' +
-    '<div style="font-size:12px;letter-spacing:3px;font-weight:900;">JSTYLES</div>' +
-    '<div style="font-size:26px;font-weight:900;margin-top:4px;">' + title + '</div></div>' +
-    '<div style="padding:24px 28px;line-height:1.55;">' + inner + '</div>' +
-    '<div style="padding:16px 28px;border-top:1px solid #2a2a2e;color:#9a9aa2;font-size:12px;">' + CONFIG.BRAND + ' · Apparel &amp; Gear · Questions? Reply to this email.</div>' +
+  return '<div style="background:#0b0d10;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">' +
+    '<div style="max-width:600px;margin:0 auto;background:#14171c;border-radius:10px;overflow:hidden;color:#f6f1e7;">' +
+    '<div style="height:6px;background:#fb4f14;"></div><div style="height:3px;background:#f6f1e7;"></div><div style="height:6px;background:#7cc6ee;"></div>' +
+    '<div style="padding:22px 28px;">' +
+    '<div style="font-size:12px;letter-spacing:3px;font-weight:900;color:#fb4f14;">JSTYLES</div>' +
+    '<div style="font-size:28px;font-weight:900;margin-top:4px;text-transform:uppercase;">' + title + '</div></div>' +
+    '<div style="padding:0 28px 24px;line-height:1.55;">' + inner + '</div>' +
+    '<div style="padding:16px 28px;border-top:1px solid #2a2a2e;color:#9a9aa2;font-size:12px;">' + CONFIG.BRAND + ' · Custom apparel &amp; team gear · Questions? Reply to this email.</div>' +
     '</div></div>';
 }
 
@@ -418,18 +486,28 @@ function setup() {
   Logger.log('jStyles setup complete. Products added: ' + missing.length);
 }
 
-/** Quick self-test from the editor (sends real emails to OWNER_EMAIL). */
+/** Self-test from the editor. Sends REAL emails, but only to OWNER_EMAIL. */
 function testOrder() {
   const res = doPost({ postData: { contents: JSON.stringify({
-    type: 'order', source: 'editor-test', orderId: 'TEST-' + Date.now(),
-    customer: { firstName: 'Test', lastName: 'Order', email: CONFIG.OWNER_EMAIL, fulfillment: 'Pickup' },
-    items: [{ productId: 'wos-cap', productName: 'Ball Cap', collection: 'WOS Fan Gear', size: 'One Size', qty: 1, unitPrice: 25 }]
+    type: 'order', source: 'editor-test', pricing: 'confirm-by-email', orderId: 'TEST-' + Date.now(),
+    orderPage: 'WOS Fan Gear',
+    customer: { firstName: 'Test', lastName: 'Order', email: CONFIG.OWNER_EMAIL, fulfillment: 'Pickup', notes: 'Editor test' },
+    items: [
+      { productId: 'wos-cap', productName: 'Ball Cap', collection: 'WOS Fan Gear', color: 'Black', size: 'One Size', qty: 1 },
+      { productId: 'aa-tee', productName: "Aiden's Army Tee", collection: "Aiden's Army", color: 'Black', size: 'YM', qty: 2 }
+    ]
   }) } });
   Logger.log(res.getContent());
 }
 
 function getSpreadsheet_() {
-  return CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss = CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('This script is not attached to a Google Sheet. Paste your order sheet\'s ID ' +
+      '(the long code between /d/ and /edit in the sheet\'s address) into CONFIG.SPREADSHEET_ID, ' +
+      'or open the sheet and use Extensions → Apps Script instead.');
+  }
+  return ss;
 }
 
 function getSheet_(name, headers) {
@@ -438,7 +516,7 @@ function getSheet_(name, headers) {
   if (!sheet) sheet = ss.insertSheet(name);
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers])
-      .setFontWeight('bold').setBackground('#0a0a0b').setFontColor('#ff5a1f');
+      .setFontWeight('bold').setBackground('#111418').setFontColor('#fb4f14');
     sheet.setFrozenRows(1);
   }
   return sheet;

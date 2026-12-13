@@ -374,6 +374,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero-badge img { width: 100%; }
 .hero-sticker { position: absolute; right: 4%; bottom: 4px; transform: rotate(5deg); }
 .hero-num { position: absolute; left: 2%; top: -6px; font-size: 5.5rem; line-height: 1; color: transparent; -webkit-text-stroke: 2px var(--accent); opacity: .8; }
+.hero-num-2 { left: auto; right: 2%; -webkit-text-stroke-color: var(--accent-2); transform: rotate(-4deg); }
+.footer-nums { display: flex; gap: 10px; margin-top: 12px; font-size: 2.4rem; line-height: 1; }
+.footer-nums span { color: transparent; -webkit-text-stroke: 1.5px #fb4f14; }
+.footer-nums span + span { -webkit-text-stroke-color: #7cc6ee; }
 
 /* ─── Store tiles ───────────────────────────────────────── */
 .tile-grid { display: grid; gap: 16px; }

@@ -1,9 +1,11 @@
 /* ════════════════════════════════════════════════════════════
    jStyles storefront — script.js
-   • Renders collections + product catalog
-   • Product sheet (colour / size / option / qty), cart drawer
-   • Sends orders and custom requests to the Google Apps Script
-     web app as JSON (Content-Type text/plain, so no CORS preflight)
+   • Menu, store tiles, product catalog (no prices on the web)
+   • Product sheet → request list → "Send request" to Apps Script
+   • My Work gallery + lightbox
+   • Custom request form (contact page)
+   Orders go to the Google Apps Script web app as JSON
+   (Content-Type text/plain, so the browser skips the CORS preflight).
    ════════════════════════════════════════════════════════════ */
 'use strict';
 
@@ -15,39 +17,32 @@ const CONFIG = {
   // then paste the URL that ends in /exec here.
   APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzEgeWhbHnwxlhiKhf9udiKCMOTPfBuOHpd9tcresVmiNnU0DaksWyzfS6GzyzVSyFf3w/exec',
 
-  // Ask the Apps Script for live prices / stock / sold-out flags on page load.
-  // Turn off if you don't use the Products sheet.
+  // Ask the Apps Script which items are sold out / closed on page load
+  // (Products sheet → Stock and Active columns). Prices are never sent to the site.
   SYNC_CATALOG: true,
 
-  IMAGE_BASE: 'images/web/',
+  IMAGE_BASE: 'images/',
+  WORK_IMAGE_BASE: 'images/work/',
   CONTACT_EMAIL: 'jstyles.pro@gmail.com',
   CONTACT_SMS: '+16132986301',
-  PAYMENT_EMAIL: 'jstyles.pro@gmail.com',
-  CURRENCY: 'CAD',
+  CONTACT_PHONE_LABEL: '613-298-6301',
+  PRICING_NOTE: 'Pricing will be confirmed by email.',
   MAX_QTY_PER_LINE: 25,
   REQUEST_TIMEOUT_MS: 45000,
   STORAGE_KEY: 'jstyles_cart_v1'
 };
 
 /* ────────────────────────────────────────────────────────────
-   2. CATALOG
-   collection → must match an id in COLLECTIONS
-   type       → hoodie | tee | hat | bottoms | tank (drives the filter chips)
-   colors     → optional; each colour can swap the product image
-   sizes      → array of { title, sizes[] } groups
-   option     → optional extra choice, e.g. logo size
-   status     → 'closed' hides the add button and shows "Drop closed"
+   2. STORES
+   theme → colours for the tile and the store page (see styles.css)
    ──────────────────────────────────────────────────────────── */
-// page  → the order page for this collection (all three use the same layout)
-// note  → optional message shown under the page banner
 const COLLECTIONS = [
-  { id: 'fan-gear', page: 'wos.html', name: 'WOS Fan Gear', eyebrow: 'West Ottawa Soccer',
-    blurb: 'Official club fan gear: hoodies, tees, tanks, sweats and caps.', image: 'wos_logo.webp', accent: '#e11919' },
-  { id: 'tournament', page: 'tournament.html', name: 'Tournament Merch', eyebrow: 'Event drops',
-    blurb: 'Limited-run merch from the tournaments we kit out.', image: '613.webp', accent: '#8fd3ff' },
-  { id: 'aiden-army', page: 'aiden-army.html', name: "Aiden's Army", eyebrow: 'Fundraiser',
-    blurb: 'Fundraiser apparel. Wear it and show your support.', image: 'aiden.webp', accent: '#2fd27a',
-    note: 'Thank you for supporting Aiden’s Army 💚 Please include “Aiden’s Army” and your name in your e-transfer message.' }
+  { id: 'fan-gear', page: 'wos.html', theme: 'wos', num: '01', name: 'WOS Fan Gear', eyebrow: 'West Ottawa Soccer',
+    blurb: 'Official club fan gear: hoodies, tees, tanks, sweats and caps.', image: 'logos/wos_logo.webp' },
+  { id: 'tournament', page: 'tournament.html', theme: 'tournament', num: '02', name: 'Tournament Merch', eyebrow: 'Event drops',
+    blurb: 'Limited-run merch from the tournaments we kit out.', image: 'logos/613.webp' },
+  { id: 'aiden-army', page: 'aiden-army.html', theme: 'aiden', num: '03', name: "Aiden's Army", eyebrow: 'Fundraiser',
+    blurb: 'Fundraiser apparel. Wear it and show your support.', image: 'logos/aiden.webp' }
 ];
 
 const TYPES = [
@@ -58,6 +53,15 @@ const TYPES = [
   { id: 'bottoms', label: 'Bottoms' }
 ];
 
+/* ────────────────────────────────────────────────────────────
+   3. CATALOG  (no prices here — pricing is confirmed by email)
+   collection → must match an id in COLLECTIONS
+   type       → hoodie | tee | hat | bottoms (drives the filter chips)
+   colors     → optional; each colour can swap the product image
+   sizes      → array of { title, sizes[] } groups
+   option     → optional extra choice, e.g. logo size
+   status     → 'closed' hides the add button and shows "Drop closed"
+   ──────────────────────────────────────────────────────────── */
 const SIZES = {
   youth: ['Youth S', 'Youth M', 'Youth L', 'Youth XL'],
   adult: ['Adult XS', 'Adult S', 'Adult M', 'Adult L', 'Adult XL', 'Adult XXL', 'Adult XXXL'],
@@ -65,6 +69,7 @@ const SIZES = {
   adultAiden: ['Adult XS', 'Adult S', 'Adult M', 'Adult L', 'Adult XL']
 };
 const YOUTH_ADULT = [{ title: 'Youth', sizes: SIZES.youth }, { title: 'Adult', sizes: SIZES.adult }];
+const AIDEN_SIZES = [{ title: 'Youth', sizes: SIZES.youthAiden }, { title: 'Adult', sizes: SIZES.adultAiden }];
 const ONE_SIZE = [{ title: 'One size', sizes: ['One Size'] }];
 const BLACK = '#111111';
 const WHITE = '#f2f2f2';
@@ -72,68 +77,101 @@ const LOGO_OPTION = { label: 'Logo size', values: ['Large Logo', 'Small Logo'] }
 
 const PRODUCTS = [
   // ── WOS Fan Gear ─────────────────────────────
-  { id: 'wos-hoodie', name: 'Elite Sideline Hoodie', collection: 'fan-gear', type: 'hoodie', price: 60, featured: true,
-    image: 'black_hoodie.webp', sizes: YOUTH_ADULT, sizeChart: 'sizing_chart.webp',
+  { id: 'wos-hoodie', name: 'Elite Sideline Hoodie', collection: 'fan-gear', type: 'hoodie', featured: true,
+    image: 'products/wos/black_hoodie.webp', sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart.webp',
     desc: 'Heavyweight pullover hoodie with the West Ottawa crest. Built for cold sidelines and colder streets.' },
-  { id: 'wos-quarter-zip', name: 'Sideline Quarter Zip', collection: 'fan-gear', type: 'hoodie', price: 55, badge: 'New',
-    image: 'black_quarter_zip.webp', sizes: YOUTH_ADULT, sizeChart: 'sizing_chart.webp',
+  { id: 'wos-quarter-zip', name: 'Sideline Quarter Zip', collection: 'fan-gear', type: 'hoodie', badge: 'New',
+    image: 'products/wos/black_quarter_zip.webp', sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart.webp',
     desc: 'Fleece 1/4-zip pullover with a tonal West Ottawa crest, stand-up collar and ribbed cuffs. Easy layer for the sideline.' },
-  { id: 'wos-tee', name: 'Sideline Tee', collection: 'fan-gear', type: 'tee', price: 30,
-    image: 'sideline_TEE.webp', sizes: YOUTH_ADULT, sizeChart: 'sizing_chart_tee.webp',
+  { id: 'wos-tee', name: 'Sideline Tee', collection: 'fan-gear', type: 'tee',
+    image: 'products/wos/sideline_TEE.webp', sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart_tee.webp',
     desc: 'Everyday cotton tee with a tonal club crest. Clean enough for anywhere.' },
-  { id: 'wos-long-sleeve', name: 'Long Sleeve', collection: 'fan-gear', type: 'tee', price: 25,
-    image: 'black_long.webp', sizes: YOUTH_ADULT, sizeChart: 'sizing_chart_tee.webp',
+  { id: 'wos-long-sleeve', name: 'Long Sleeve', collection: 'fan-gear', type: 'tee',
+    image: 'products/wos/black_long.webp', sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart_tee.webp',
     desc: 'Long sleeve layer for early-season games and late-night training.' },
-  { id: 'wos-womens-tank', name: "Women's Tank Top", collection: 'fan-gear', type: 'tee', price: 25,
-    image: 'black_Tank.webp', sizes: YOUTH_ADULT,
+  { id: 'wos-womens-tank', name: "Women's Tank Top", collection: 'fan-gear', type: 'tee',
+    image: 'products/wos/black_Tank.webp', sizes: YOUTH_ADULT,
     desc: 'Lightweight tank for summer tournaments and warm-ups.' },
-  { id: 'wos-mens-tank', name: "Men's Tank Top", collection: 'fan-gear', type: 'tee', price: 25,
-    image: 'black_Tank.webp', sizes: YOUTH_ADULT,
+  { id: 'wos-mens-tank', name: "Men's Tank Top", collection: 'fan-gear', type: 'tee',
+    image: 'products/wos/black_Tank.webp', sizes: YOUTH_ADULT,
     desc: 'Breathable tank with the club crest — gym, pitch or patio.' },
-  { id: 'wos-sweats', name: 'Sideline Sweats', collection: 'fan-gear', type: 'bottoms', price: 30,
-    image: 'black_sweats.webp', sizes: YOUTH_ADULT,
+  { id: 'wos-sweats', name: 'Sideline Sweats', collection: 'fan-gear', type: 'bottoms',
+    image: 'products/wos/black_sweats.webp', sizes: YOUTH_ADULT,
     desc: 'Comfortable fleece joggers to match the hoodie.' },
-  { id: 'wos-cap', name: 'Ball Cap', collection: 'fan-gear', type: 'hat', price: 25,
-    image: 'black_hat.webp', sizes: ONE_SIZE,
+  { id: 'wos-cap', name: 'Ball Cap', collection: 'fan-gear', type: 'hat',
+    image: 'products/wos/black_hat.webp', sizes: ONE_SIZE,
     desc: 'Structured cap with a tonal crest. Adjustable, one size fits most.' },
+  { id: 'wos-snapback', name: 'Snapback Trucker Cap', collection: 'fan-gear', type: 'hat', badge: 'New',
+    image: 'products/wos/black_snapback.webp', sizes: ONE_SIZE,
+    desc: 'Black trucker cap with a mesh back and a red leather West Ottawa Soccer patch. Snapback closure, one size fits most.' },
+  { id: 'wos-toque', name: 'Cuffed Toque', collection: 'fan-gear', type: 'hat', badge: 'New',
+    image: 'products/wos/black_toque.webp', sizes: ONE_SIZE,
+    desc: 'Black knit toque with a fold-over cuff and a red leather West Ottawa Soccer patch. One size fits most.' },
 
   // ── Aiden's Army ─────────────────────────────
-  { id: 'aa-hoodie', name: "Aiden's Army Hoodie", collection: 'aiden-army', type: 'hoodie', price: 60, featured: true,
-    image: 'aiden_hoodie.webp',
-    sizes: [{ title: 'Youth', sizes: SIZES.youthAiden }, { title: 'Adult', sizes: SIZES.adultAiden }],
+  { id: 'aa-hoodie', name: "Aiden's Army Hoodie", collection: 'aiden-army', type: 'hoodie', featured: true,
+    image: 'products/aiden-army/aiden_hoodie.webp', sizes: AIDEN_SIZES,
     desc: 'A warm, comfortable green hoodie made to show your support for Aiden’s Army.' },
-  { id: 'aa-tee', name: "Aiden's Army Tee", collection: 'aiden-army', type: 'tee', price: 25,
-    image: 'aiden_tee.webp',
-    sizes: [{ title: 'Youth', sizes: SIZES.youthAiden }, { title: 'Adult', sizes: SIZES.adultAiden }],
+  { id: 'aa-tee', name: "Aiden's Army Tee", collection: 'aiden-army', type: 'tee',
+    image: 'products/aiden-army/aiden_tee.webp', sizes: AIDEN_SIZES,
     desc: 'A lightweight kelly green tee for friends, family, teammates and supporters.' },
-  { id: 'aa-cap', name: "Aiden's Army Ball Cap", collection: 'aiden-army', type: 'hat', price: 25,
-    image: 'aiden_cap.webp', sizes: ONE_SIZE,
+  { id: 'aa-cap', name: "Aiden's Army Ball Cap", collection: 'aiden-army', type: 'hat',
+    image: 'products/aiden-army/aiden_cap.webp', sizes: ONE_SIZE,
     desc: 'Evergreen ball cap with a one-size fit and a whole lot of support behind it.' },
-  { id: 'aa-fitted', name: "Aiden's Army Fitted Hat", collection: 'aiden-army', type: 'hat', price: 30,
-    image: 'aiden_black_fitted_hat.webp', sizes: [{ title: 'Fitted', sizes: ['S/M', 'L/XL'] }],
+  { id: 'aa-fitted', name: "Aiden's Army Fitted Hat", collection: 'aiden-army', type: 'hat',
+    image: 'products/aiden-army/aiden_black_fitted_hat.webp', sizes: [{ title: 'Fitted', sizes: ['S/M', 'L/XL'] }],
     desc: 'Clean black fitted hat made to show your support for Aiden’s Army.' },
 
   // ── Tournament Drops ─────────────────────────
-  { id: 'grind-hoodie', name: 'The Grind Hoodie', collection: 'tournament', type: 'hoodie', price: 60, featured: true, badge: 'New',
-    colors: [{ name: 'Black', hex: BLACK, image: 'grind_black.webp' }, { name: 'White', hex: WHITE, image: 'grind_white.webp' }],
-    sizes: YOUTH_ADULT, sizeChart: 'sizing_chart.webp',
+  { id: 'grind-hoodie', name: 'The Grind Hoodie', collection: 'tournament', type: 'hoodie', featured: true, badge: 'New',
+    colors: [{ name: 'Black', hex: BLACK, image: 'products/tournament/grind_black.webp' }, { name: 'White', hex: WHITE, image: 'products/tournament/grind_white.webp' }],
+    sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart.webp',
     desc: 'Official tournament hoodie with the full-colour Grind skyline crest.' },
-  { id: '613-hoodie', name: '613 Showdown Hoodie', collection: 'tournament', type: 'hoodie', price: 60, featured: true, badge: 'New',
-    colors: [{ name: 'Black', hex: BLACK, image: '613_black.webp' }, { name: 'White', hex: WHITE, image: '613_white.webp' }],
-    sizes: YOUTH_ADULT, sizeChart: 'sizing_chart.webp',
+  { id: '613-hoodie', name: '613 Showdown Hoodie', collection: 'tournament', type: 'hoodie', featured: true, badge: 'New',
+    colors: [{ name: 'Black', hex: BLACK, image: 'products/tournament/613_black.webp' }, { name: 'White', hex: WHITE, image: 'products/tournament/613_white.webp' }],
+    sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart.webp',
     desc: 'Rep the 613. Official 613 Showdown hoodie with the Ottawa skyline shield.' },
-  { id: 'wc-hoodie', name: 'Warrior Classic Hoodie', collection: 'tournament', type: 'hoodie', price: 60, status: 'closed',
-    colors: [{ name: 'Black', hex: BLACK, image: 'warrior_black_large.webp' }, { name: 'White', hex: WHITE, image: 'warrior_white_large.webp' }],
-    option: LOGO_OPTION, sizes: YOUTH_ADULT, sizeChart: 'sizing_chart.webp',
+  { id: 'wc27-hoodie', name: 'Warrior Classic 2027 Hoodie', collection: 'tournament', type: 'hoodie', featured: true, badge: 'New',
+    colors: [{ name: 'Black', hex: BLACK, image: 'products/tournament/wc27_black.webp' }, { name: 'White', hex: WHITE, image: 'products/tournament/wc27_white.webp' }],
+    sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart.webp',
+    desc: 'Official WOSC Warrior Classic 2027 hoodie with the full-colour maple leaf and Parliament crest.' },
+  { id: 'wc-hoodie', name: 'Warrior Classic Hoodie', collection: 'tournament', type: 'hoodie', status: 'closed',
+    colors: [{ name: 'Black', hex: BLACK, image: 'products/tournament/warrior_black_large.webp' }, { name: 'White', hex: WHITE, image: 'products/tournament/warrior_white_large.webp' }],
+    option: LOGO_OPTION, sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart.webp',
     desc: 'Gold-crest Warrior Classic hoodie. Pick a large or small logo print.' },
-  { id: 'wc-tee', name: 'Warrior Classic Tee', collection: 'tournament', type: 'tee', price: 25, status: 'closed',
-    colors: [{ name: 'Black', hex: BLACK, image: 'wc_tee_black_large.webp' }, { name: 'White', hex: WHITE, image: 'wc_tee_white_large.webp' }],
-    option: LOGO_OPTION, sizes: YOUTH_ADULT, sizeChart: 'sizing_chart_tee.webp',
+  { id: 'wc-tee', name: 'Warrior Classic Tee', collection: 'tournament', type: 'tee', status: 'closed',
+    colors: [{ name: 'Black', hex: BLACK, image: 'products/tournament/wc_tee_black_large.webp' }, { name: 'White', hex: WHITE, image: 'products/tournament/wc_tee_white_large.webp' }],
+    option: LOGO_OPTION, sizes: YOUTH_ADULT, sizeChart: 'size-charts/sizing_chart_tee.webp',
     desc: 'Warrior Classic tournament tee with the gold crest.' }
 ];
 
 /* ────────────────────────────────────────────────────────────
-   3. STATE + helpers
+   4. MY WORK — past pieces (add new ones here)
+   images live in images/work/ ; type → hoodie | tee (filter chips)
+   ──────────────────────────────────────────────────────────── */
+const WORK_TYPES = [
+  { id: 'all', label: 'All work' },
+  { id: 'hoodie', label: 'Hoodies & zips' },
+  { id: 'tee', label: 'Tees' }
+];
+
+const WORK = [
+  { id: 'ash-hoodie', title: 'All Saints Harmonics Hoodie', type: 'hoodie', tag: 'Hoodie',
+    desc: 'Red pullover hoodie with a large full-colour logo across the chest.',
+    images: [{ src: 'ash_harmonics_hoodie.webp', label: 'Front' }] },
+  { id: 'aqua-tots-zip', title: 'Aqua Tots Quarter Zip', type: 'hoodie', tag: 'Quarter zip',
+    desc: 'Navy quarter-zip with a left-chest logo on the front and a multi-colour print across the back.',
+    images: [{ src: 'navy_quarter_zip_front.webp', label: 'Front' }, { src: 'navy_quarter_zip_back.webp', label: 'Back' }] },
+  { id: 'supervisor-tee', title: 'Supervisor Staff Tee', type: 'tee', tag: 'Staff tee',
+    desc: 'Orange performance tee with a bold title and sponsor logos printed on the back.',
+    images: [{ src: 'supervisor_staff_tee.webp', label: 'Back' }] },
+  { id: 'orange-tee', title: 'Orange Performance Tee', type: 'tee', tag: 'Custom tee',
+    desc: 'Orange performance tee with a full-colour chest graphic and a row of round icons.',
+    images: [{ src: 'orange_performance_tee.webp', label: 'Front' }] }
+];
+
+/* ────────────────────────────────────────────────────────────
+   5. STATE + helpers
    ──────────────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -141,24 +179,27 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // Which page are we on? Set by <body data-page="…" data-collection="…">
 const PAGE = document.body.dataset.page || 'home';
 const PAGE_COLLECTION = document.body.dataset.collection || '';
-const CART_KEY = CONFIG.STORAGE_KEY + '_' + (PAGE_COLLECTION || 'home');   // one bag per store
+const CART_KEY = CONFIG.STORAGE_KEY + '_' + (PAGE_COLLECTION || 'home');   // one list per store
 
 const state = {
   filter: { type: 'all' },
-  cart: [],               // loaded on DOMContentLoaded
+  workFilter: 'all',
+  work: null,             // lightbox: { list, index, view }
+  cart: [],
   pd: null,               // product sheet selection
   pendingOrder: null,     // keeps the same order id when retrying
   submitting: false,
   lastFocus: null
 };
 
-const money = n => '$' + (Math.round(n * 100) / 100).toFixed(Number.isInteger(n) ? 0 : 2);
 const img = file => CONFIG.IMAGE_BASE + file;
+const workImg = file => CONFIG.WORK_IMAGE_BASE + file;
 const productById = id => PRODUCTS.find(p => p.id === id);
 const collectionById = id => COLLECTIONS.find(c => c.id === id);
 const isAvailable = p => p.status !== 'closed' && p.active !== false && !(typeof p.stock === 'number' && p.stock <= 0);
 const lineKey = l => [l.productId, l.color, l.size, l.option].join('|');
 const isWebAppUrl = url => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(url).trim());
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function escapeHTML(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,91 +207,81 @@ function escapeHTML(v) {
 
 function makeId(prefix) {
   const stamp = new Date().toISOString().replace(/\D/g, '').slice(2, 12);
-  const rand = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 5).toUpperCase();
+  const rand = (window.crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 5).toUpperCase();
   return `${prefix}-${stamp}-${rand}`;
 }
 
 function loadCart() {
   try {
     const raw = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
-    return Array.isArray(raw) ? raw.filter(l => productById(l.productId)?.collection === PAGE_COLLECTION && l.qty > 0) : [];
+    return Array.isArray(raw)
+      ? raw.filter(l => productById(l.productId)?.collection === PAGE_COLLECTION && l.qty > 0)
+          .map(l => ({ productId: l.productId, color: l.color || '', size: l.size, option: l.option || '', qty: Math.floor(l.qty) }))
+      : [];
   } catch { return []; }
 }
 function saveCart() {
   try { localStorage.setItem(CART_KEY, JSON.stringify(state.cart)); } catch { /* private mode */ }
 }
-
-function cartTotals() {
-  return state.cart.reduce((t, l) => {
-    const p = productById(l.productId);
-    t.count += l.qty;
-    t.total += l.qty * (p ? p.price : 0);
-    return t;
-  }, { count: 0, total: 0 });
-}
+const cartCount = () => state.cart.reduce((n, l) => n + l.qty, 0);
 
 function toast(message, isError = false) {
+  const stack = $('#toastStack');
+  if (!stack) return;
   const el = document.createElement('div');
   el.className = 'toast' + (isError ? ' error' : '');
   el.textContent = message;
-  $('#toastStack').appendChild(el);
+  stack.appendChild(el);
   setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 260); }, isError ? 5000 : 2600);
 }
 
 /* ────────────────────────────────────────────────────────────
-   4. RENDER: collections, filters, products
+   6. STORE TILES (home + bottom of each store page)
    ──────────────────────────────────────────────────────────── */
-function collectionCard(c) {
+function storeTile(c) {
   const count = PRODUCTS.filter(p => p.collection === c.id && isAvailable(p)).length;
   return `
-    <a class="collection-card" href="${c.page}" style="--accent:${c.accent}">
-      <img src="${img(c.image)}" alt="" loading="lazy" width="300" height="300" />
-      <span class="collection-copy">
-        <span class="collection-eyebrow">${escapeHTML(c.eyebrow)}</span>
-        <h3>${escapeHTML(c.name)}</h3>
-        <p>${count} item${count === 1 ? '' : 's'} available</p>
-        <span class="go">Shop now →</span>
+    <a class="store-tile theme-${c.theme}" href="${c.page}">
+      <span class="tile-num stencil" aria-hidden="true">${c.num}</span>
+      <img class="tile-logo" src="${img(c.image)}" alt="" loading="lazy" width="160" height="160" />
+      <span class="tile-copy">
+        <span class="tile-eyebrow">${escapeHTML(c.eyebrow)}</span>
+        <span class="tile-name">${escapeHTML(c.name)}</span>
+        <span class="tile-meta">${plural(count, 'item')} open</span>
+        <span class="tile-go">Shop now <span aria-hidden="true">→</span></span>
       </span>
     </a>`;
 }
 
-const CUSTOM_CARD = `
-    <a class="collection-card custom-card" href="index.html#custom" style="--accent:#8fd3ff">
-      <span class="custom-mark" aria-hidden="true">JS</span>
-      <span class="collection-copy">
-        <span class="collection-eyebrow">Made for you</span>
-        <h3>Custom Merch</h3>
-        <p>Your team, your design</p>
-        <span class="go">Start custom →</span>
+const CUSTOM_TILE = `
+    <a class="store-tile theme-jstyles custom-tile" href="contact.html#custom">
+      <span class="tile-num stencil" aria-hidden="true">04</span>
+      <span class="tile-mark" aria-hidden="true">JS</span>
+      <span class="tile-copy">
+        <span class="tile-eyebrow">Made for you</span>
+        <span class="tile-name">Custom Merch</span>
+        <span class="tile-meta">Your team, your design</span>
+        <span class="tile-go">Start custom <span aria-hidden="true">→</span></span>
       </span>
     </a>`;
 
-function renderHome() {
-  $('#collectionGrid').innerHTML = COLLECTIONS.map(collectionCard).join('') + CUSTOM_CARD;
+function renderStoreTiles(target, exceptId) {
+  if (!target) return;
+  target.innerHTML = COLLECTIONS.filter(c => c.id !== exceptId).map(storeTile).join('') + CUSTOM_TILE;
 }
 
-function renderCollectionPage() {
-  const c = collectionById(PAGE_COLLECTION);
-  if (!c) return;
-  document.body.style.setProperty('--accent', c.accent);
-  $('#bannerLogo').src = img(c.image);
-  $('#bannerEyebrow').textContent = c.eyebrow;
-  $('#pageTitle').textContent = c.name;
-  $('#bannerBlurb').textContent = c.blurb;
-  if (c.note) { $('#bannerNote').textContent = c.note; $('#bannerNote').hidden = false; }
-  $('#otherCollections').innerHTML = COLLECTIONS.filter(x => x.id !== c.id).map(collectionCard).join('') + CUSTOM_CARD;
-}
-
+/* ────────────────────────────────────────────────────────────
+   7. STORE PAGE: chips + products
+   ──────────────────────────────────────────────────────────── */
 function renderChips() {
-  // Only show the type chips this store actually has
   const types = TYPES.filter(t => t.id === 'all' || PRODUCTS.some(p => p.collection === PAGE_COLLECTION && p.type === t.id));
   $('#typeChips').innerHTML = types.length > 2 ? types.map(t =>
     `<button class="chip" type="button" data-type="${t.id}" aria-pressed="${state.filter.type === t.id}">${escapeHTML(t.label)}</button>`).join('') : '';
 }
 
-function setFilter(partial) {
-  Object.assign(state.filter, partial);
-  $$('#typeChips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.type === state.filter.type));
+function setFilter(type) {
+  state.filter.type = type;
+  $$('#typeChips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.type === type));
   renderProducts();
 }
 
@@ -272,32 +303,40 @@ function renderProducts() {
       ? `<span class="badge out">${p.status === 'closed' ? 'Drop closed' : 'Sold out'}</span>`
       : lowStock ? `<span class="badge">Only ${p.stock} left</span>`
       : p.badge ? `<span class="badge">${escapeHTML(p.badge)}</span>` : '';
-    const dots = p.colors ? `<span class="dots" aria-label="${p.colors.length} colours">${p.colors.map(c => `<i style="background:${c.hex}"></i>`).join('')}</span>` : '';
+    const dots = p.colors ? `<span class="dots" aria-label="${p.colors.length} colours">${p.colors.map(c => `<i style="background:${c.hex}"></i>`).join('')}</span>` : '<span></span>';
     return `
-      <article class="product-card${available ? '' : ' is-out'}" style="animation-delay:${Math.min(i, 8) * 40}ms">
+      <article class="product-card${available ? '' : ' is-out'}" style="--d:${Math.min(i, 8) * 45}ms">
         <button class="media" type="button" data-open="${p.id}" aria-label="View ${escapeHTML(p.name)}">
-          <img src="${productImage(p)}" alt="${escapeHTML(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="500" />
+          <img src="${productImage(p)}" alt="${escapeHTML(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="460" />
           ${badge}
         </button>
         <div class="body">
           <h3>${escapeHTML(p.name)}</h3>
           <p class="meta">${p.colors ? p.colors.length + ' colours · ' : ''}${escapeHTML(p.sizes.map(g => g.title).join(' + '))}</p>
           <div class="row">
-            <span class="price">${money(p.price)}</span>
             ${dots}
-            <button class="quick-add" type="button" data-quick="${p.id}" ${available ? '' : 'disabled'} aria-label="Add ${escapeHTML(p.name)} to bag">${available ? 'Add +' : 'Closed'}</button>
+            <button class="quick-add" type="button" data-quick="${p.id}" ${available ? '' : 'disabled'} aria-label="Add ${escapeHTML(p.name)} to your request list">${available ? 'Add +' : 'Closed'}</button>
           </div>
         </div>
       </article>`;
   }).join('');
 
   $('#emptyState').hidden = list.length > 0;
-  $('#resultCount').textContent = `${list.length} item${list.length === 1 ? '' : 's'}`;
+  $('#resultCount').textContent = plural(list.length, 'item');
 }
 
 /* ────────────────────────────────────────────────────────────
-   5. PRODUCT SHEET
+   8. PRODUCT SHEET
    ──────────────────────────────────────────────────────────── */
+function openDialog(dlg) {
+  state.lastFocus = document.activeElement;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  dlg.scrollTop = 0;
+}
+function closeDialog(dlg) {
+  if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+}
+
 function openProduct(id) {
   const p = productById(id);
   if (!p) return;
@@ -312,18 +351,15 @@ function openProduct(id) {
 
   const col = collectionById(p.collection);
   $('#pdName').textContent = p.name;
-  $('#pdPrice').textContent = money(p.price);
   $('#pdDesc').textContent = p.desc || '';
   $('#pdCollection').textContent = col ? col.name : '';
   $('#pdSizeError').hidden = true;
   $('#pdSizeChartBtn').hidden = !p.sizeChart;
 
-  // Colours
   $('#pdColorBlock').hidden = !p.colors;
   $('#pdColors').innerHTML = (p.colors || []).map(c =>
     `<button class="swatch" type="button" role="radio" data-color="${escapeHTML(c.name)}" style="--sw:${c.hex}" aria-label="${escapeHTML(c.name)}"></button>`).join('');
 
-  // Extra option (e.g. logo size)
   $('#pdOptionBlock').hidden = !p.option;
   if (p.option) {
     $('#pdOptionLabel').textContent = p.option.label;
@@ -332,7 +368,6 @@ function openProduct(id) {
       `<button class="size-btn" type="button" role="radio" data-option="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join('');
   }
 
-  // Sizes, grouped (Youth / Adult …)
   $('#pdSizes').innerHTML = p.sizes.map(g => `
     ${p.sizes.length > 1 ? `<p class="opt-group-title">${escapeHTML(g.title)}</p>` : ''}
     <div class="size-grid" role="radiogroup" aria-label="${escapeHTML(g.title)} sizes">
@@ -342,32 +377,31 @@ function openProduct(id) {
   const available = isAvailable(p);
   const add = $('#pdAddBtn');
   add.disabled = !available;
-  add.textContent = available ? 'Add to bag' : (p.status === 'closed' ? 'Drop closed' : 'Sold out');
+  add.textContent = available ? 'Add to request list' : (p.status === 'closed' ? 'Drop closed' : 'Sold out');
   const stockEl = $('#pdStock');
   stockEl.hidden = !(typeof p.stock === 'number' && p.stock > 0 && p.stock <= 5);
   stockEl.textContent = `Hurry — only ${p.stock} left.`;
 
   syncProductSheet();
-  const dlg = $('#productDialog');
-  state.lastFocus = document.activeElement;
-  dlg.showModal();
-  dlg.scrollTop = 0;
+  openDialog($('#productDialog'));
 }
 
 function syncProductSheet() {
   const s = state.pd;
   if (!s) return;
   const p = s.product;
-  const image = productImage(p, s.color);
-  $('#pdImage').src = image;
+  $('#pdImage').src = productImage(p, s.color);
   $('#pdImage').alt = `${p.name}${s.color ? ' — ' + s.color : ''}`;
   $('#pdColorName').textContent = s.color;
   $$('#pdColors .swatch').forEach(b => b.setAttribute('aria-checked', b.dataset.color === s.color));
   $$('#pdOptions .size-btn').forEach(b => b.setAttribute('aria-checked', b.dataset.option === s.option));
   $$('#pdSizes .size-btn').forEach(b => b.setAttribute('aria-checked', b.dataset.size === s.size));
   $('#pdQty').textContent = s.qty;
-  const subtotal = p.price * s.qty;
-  if (isAvailable(p)) $('#pdAddBtn').textContent = `Add to bag · ${money(subtotal)}`;
+  if (isAvailable(p)) $('#pdAddBtn').textContent = s.qty > 1 ? `Add ${s.qty} to request list` : 'Add to request list';
+}
+
+function lineCap(p) {
+  return Math.min(CONFIG.MAX_QTY_PER_LINE, typeof p.stock === 'number' ? p.stock : Infinity);
 }
 
 function addToCart({ productId, color = '', size, option = '', qty = 1 }) {
@@ -375,9 +409,8 @@ function addToCart({ productId, color = '', size, option = '', qty = 1 }) {
   if (!p || !isAvailable(p)) return false;
   const line = { productId, color, size, option, qty };
   const existing = state.cart.find(l => lineKey(l) === lineKey(line));
-  const cap = Math.min(CONFIG.MAX_QTY_PER_LINE, typeof p.stock === 'number' ? p.stock : Infinity);
-  if (existing) existing.qty = Math.min(cap, existing.qty + qty);
-  else state.cart.push({ ...line, qty: Math.min(cap, qty) });
+  if (existing) existing.qty = Math.min(lineCap(p), existing.qty + qty);
+  else state.cart.push({ ...line, qty: Math.min(lineCap(p), qty) });
   state.pendingOrder = null;
   saveCart();
   renderCart(true);
@@ -396,7 +429,7 @@ function bindProductSheet() {
       const single = !p.colors && !p.option && p.sizes.length === 1 && p.sizes[0].sizes.length === 1;
       if (single) {
         addToCart({ productId: p.id, size: p.sizes[0].sizes[0] });
-        toast(`✓ ${p.name} added to your bag`);
+        toast(`✓ ${p.name} added to your list`);
       } else {
         openProduct(p.id);
       }
@@ -417,9 +450,7 @@ function bindProductSheet() {
   });
   $('#pdQtyMinus').addEventListener('click', () => { state.pd.qty = Math.max(1, state.pd.qty - 1); syncProductSheet(); });
   $('#pdQtyPlus').addEventListener('click', () => {
-    const p = state.pd.product;
-    const cap = Math.min(CONFIG.MAX_QTY_PER_LINE, typeof p.stock === 'number' ? p.stock : Infinity);
-    state.pd.qty = Math.min(cap, state.pd.qty + 1); syncProductSheet();
+    state.pd.qty = Math.min(lineCap(state.pd.product), state.pd.qty + 1); syncProductSheet();
   });
 
   $('#pdAddBtn').addEventListener('click', () => {
@@ -430,8 +461,8 @@ function bindProductSheet() {
       return;
     }
     if (addToCart({ productId: s.product.id, color: s.color, size: s.size, option: s.option, qty: s.qty })) {
-      dlg.close();
-      toast(`✓ ${s.product.name} added to your bag`);
+      closeDialog(dlg);
+      toast(`✓ ${s.product.name} added to your list`);
     }
   });
 
@@ -439,36 +470,32 @@ function bindProductSheet() {
     const p = state.pd?.product;
     if (!p?.sizeChart) return;
     $('#chartImage').src = img(p.sizeChart);
-    $('#chartDialog').showModal();
+    openDialog($('#chartDialog'));
   });
 
-  // Close a dialog by tapping its backdrop
-  $$('dialog.sheet').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
   dlg.addEventListener('close', () => state.lastFocus?.focus?.());
 }
 
 /* ────────────────────────────────────────────────────────────
-   6. CART DRAWER
+   9. REQUEST LIST DRAWER
    ──────────────────────────────────────────────────────────── */
 function renderCart(bump = false) {
-  const { count, total } = cartTotals();
+  const count = cartCount();
 
   const badge = $('#cartCount');
   badge.textContent = count;
   badge.classList.toggle('show', count > 0);
   if (bump && count > 0) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
-  $('#cartOpenBtn').setAttribute('aria-label', `Open bag, ${count} item${count === 1 ? '' : 's'}`);
+  $('#cartOpenBtn').setAttribute('aria-label', `Open request list, ${plural(count, 'item')}`);
 
   const bar = $('#mobileCartBar');
   bar.hidden = count === 0 || $('#cartDrawer').classList.contains('open');
   $('#mobileCartCount').textContent = count;
-  $('#mobileCartTotal').textContent = money(total);
 
   $('#cartEmpty').hidden = count > 0;
   $('#bagFoot').hidden = count === 0;
-  $('#cartSubtotal').textContent = money(total);
-  $('#checkoutTotal').textContent = money(total);
-  $('#checkoutCountLabel').textContent = `${count} item${count === 1 ? '' : 's'} · total`;
+  $('#cartItemCount').textContent = plural(count, 'item');
+  $('#checkoutCountLabel').textContent = plural(count, 'item');
 
   $('#cartList').innerHTML = state.cart.map((l, i) => {
     const p = productById(l.productId);
@@ -480,14 +507,13 @@ function renderCart(bump = false) {
           <h3>${escapeHTML(p.name)}</h3>
           <p class="variant">${escapeHTML(variant)}</p>
           <div class="line">
-            <div class="stepper small" aria-label="Quantity for ${escapeHTML(p.name)}">
+            <div class="stepper small" role="group" aria-label="Quantity for ${escapeHTML(p.name)}">
               <button type="button" data-dec="${i}" aria-label="Decrease">−</button>
               <output>${l.qty}</output>
               <button type="button" data-inc="${i}" aria-label="Increase">+</button>
             </div>
-            <span class="line-price">${money(p.price * l.qty)}</span>
+            <button class="remove" type="button" data-remove="${i}">Remove</button>
           </div>
-          <button class="remove" type="button" data-remove="${i}">Remove</button>
         </div>
       </li>`;
   }).join('');
@@ -497,7 +523,7 @@ function setDrawerView(view) {
   $('#viewBag').hidden = view !== 'bag';
   $('#viewCheckout').hidden = view !== 'checkout';
   $('#viewSuccess').hidden = view !== 'success';
-  $('#cartTitle').textContent = view === 'checkout' ? 'Checkout' : view === 'success' ? 'Thank you' : 'Your bag';
+  $('#cartTitle').textContent = view === 'checkout' ? 'Send your request' : view === 'success' ? 'Request sent' : 'Your request list';
 }
 
 function openCart(view = 'bag') {
@@ -522,6 +548,7 @@ function closeCart() {
   $('#drawerBackdrop').hidden = true;
   document.body.classList.remove('no-scroll');
   $('#cartOpenBtn').setAttribute('aria-expanded', 'false');
+  if (!$('#viewSuccess').hidden) setDrawerView('bag');
   renderCart();
   state.lastFocus?.focus?.();
 }
@@ -531,10 +558,7 @@ function bindCart() {
   $('#mobileCartBar').addEventListener('click', () => openCart());
   $('#cartCloseBtn').addEventListener('click', closeCart);
   $('#drawerBackdrop').addEventListener('click', closeCart);
-  $$('[data-close-cart]').forEach(el => el.addEventListener('click', () => {
-    if ($('#viewSuccess').hidden === false) setDrawerView('bag');
-    closeCart();
-  }));
+  $$('[data-close-cart]').forEach(el => el.addEventListener('click', closeCart));
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#cartDrawer').classList.contains('open')) closeCart();
   });
@@ -544,8 +568,7 @@ function bindCart() {
     const i = Number(t.dataset.inc ?? t.dataset.dec ?? t.dataset.remove);
     const line = state.cart[i]; if (!line) return;
     const p = productById(line.productId);
-    const cap = Math.min(CONFIG.MAX_QTY_PER_LINE, typeof p.stock === 'number' ? p.stock : Infinity);
-    if ('inc' in t.dataset) line.qty = Math.min(cap, line.qty + 1);
+    if ('inc' in t.dataset) line.qty = Math.min(lineCap(p), line.qty + 1);
     if ('dec' in t.dataset) line.qty -= 1;
     if ('remove' in t.dataset || line.qty <= 0) state.cart.splice(i, 1);
     state.pendingOrder = null;
@@ -563,14 +586,12 @@ function bindCart() {
 }
 
 /* ────────────────────────────────────────────────────────────
-   7. APPS SCRIPT CONNECTION
+   10. APPS SCRIPT CONNECTION
    ──────────────────────────────────────────────────────────── */
 async function postToAppsScript(payload) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
   try {
-    // text/plain keeps this a "simple" request, so the browser skips the
-    // CORS preflight that Apps Script can't answer.
     const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -593,6 +614,7 @@ async function postToAppsScript(payload) {
   }
 }
 
+/** Sold-out / closed flags from the Products sheet. Prices are ignored on purpose. */
 async function syncCatalog() {
   if (!CONFIG.SYNC_CATALOG || !isWebAppUrl(CONFIG.APPS_SCRIPT_URL)) return;
   try {
@@ -605,18 +627,17 @@ async function syncCatalog() {
     PRODUCTS.forEach(p => {
       const live = data.products[p.id];
       if (!live) return;
-      if (typeof live.price === 'number' && live.price > 0 && live.price !== p.price) { p.price = live.price; changed = true; }
       if (typeof live.stock === 'number' && live.stock !== p.stock) { p.stock = live.stock; changed = true; }
       if (live.active === false && p.active !== false) { p.active = false; changed = true; }
     });
     if (changed) { renderProducts(); renderCart(); }
   } catch (err) {
-    console.info('Live catalog not loaded; using built-in prices.', err);
+    console.info('Live stock not loaded; showing everything as open.', err);
   }
 }
 
 /* ────────────────────────────────────────────────────────────
-   8. CHECKOUT
+   11. SEND ORDER REQUEST
    ──────────────────────────────────────────────────────────── */
 function validateForm(form) {
   let firstBad = null;
@@ -633,7 +654,7 @@ function showStatus(el, message, type = 'error') {
   el.className = `form-status ${type}`;
   el.innerHTML = message;
   el.hidden = false;
-  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
 }
 
 function buildOrderPayload(form) {
@@ -647,35 +668,33 @@ function buildOrderPayload(form) {
       color: l.color,
       size: l.size,
       option: l.option,
-      qty: l.qty,
-      unitPrice: p.price,
-      subtotal: p.price * l.qty
+      qty: l.qty
     };
   });
-  const { count, total } = cartTotals();
   return {
     type: 'order',
     source: 'jstyles-shop',
-    orderPage: collectionById(PAGE_COLLECTION)?.name || 'jStyles Shop',
+    pricing: 'confirm-by-email',
+    orderPage: collectionById(PAGE_COLLECTION)?.name || 'jStyles',
     submittedAt: new Date().toISOString(),
-    currency: CONFIG.CURRENCY,
     customer: {
-      firstName: f.get('firstName').trim(),
-      lastName: f.get('lastName').trim(),
-      email: f.get('email').trim().toLowerCase(),
-      phone: f.get('phone').trim(),
-      fulfillment: f.get('fulfillment'),
-      notes: f.get('notes').trim()
+      firstName: String(f.get('firstName') || '').trim(),
+      lastName: String(f.get('lastName') || '').trim(),
+      email: String(f.get('email') || '').trim().toLowerCase(),
+      phone: String(f.get('phone') || '').trim(),
+      fulfillment: f.get('fulfillment') || 'Pickup',
+      notes: String(f.get('notes') || '').trim()
     },
     items,
-    totals: { count, merchandiseTotal: total, total }
+    totals: { count: cartCount() }
   };
 }
 
 function mailtoFallback(payload) {
-  const lines = payload.items.map(i => `• ${i.qty} × ${i.productName} (${[i.color, i.size, i.option].filter(Boolean).join(', ')}) — ${money(i.subtotal)}`);
-  const body = `Hi jStyles,\n\nI'd like to order:\n${lines.join('\n')}\n\nTotal: ${money(payload.totals.total)}\n\nName: ${payload.customer.firstName} ${payload.customer.lastName}\nPhone: ${payload.customer.phone}\n${payload.customer.fulfillment}\nNotes: ${payload.customer.notes}`;
-  return `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent('jStyles order')}&body=${encodeURIComponent(body)}`;
+  const lines = payload.items.map(i => `• ${i.qty} × ${i.productName} (${[i.color, i.size, i.option].filter(Boolean).join(', ')})`);
+  const c = payload.customer;
+  const body = `Hi jStyles,\n\nI'd like to order (${payload.orderPage}):\n${lines.join('\n')}\n\nName: ${c.firstName} ${c.lastName}\nPhone: ${c.phone}\n${c.fulfillment}\nNotes: ${c.notes}\n\nPlease email me to confirm pricing.`;
+  return `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent('jStyles order request')}&body=${encodeURIComponent(body)}`;
 }
 
 async function submitOrder(e) {
@@ -687,12 +706,12 @@ async function submitOrder(e) {
 
   if (!state.cart.length) { setDrawerView('bag'); return; }
   if (!validateForm(form)) { showStatus(status, 'Please fill in the highlighted fields.'); return; }
-  if (form.website.value) { setDrawerView('success'); return; } // honeypot: quietly ignore bots
+  if (form.elements.website?.value) { setDrawerView('success'); return; } // honeypot: quietly ignore bots
 
   const payload = buildOrderPayload(form);
 
   if (!isWebAppUrl(CONFIG.APPS_SCRIPT_URL)) {
-    showStatus(status, `Online checkout is being set up. <a href="${escapeHTML(mailtoFallback(payload))}">Email this order to jStyles</a> and we'll confirm it.`);
+    showStatus(status, `Online ordering is being set up. <a href="${escapeHTML(mailtoFallback(payload))}">Email this request to jStyles</a> and we'll confirm it.`);
     return;
   }
 
@@ -705,17 +724,17 @@ async function submitOrder(e) {
   payload.orderId = state.pendingOrder.orderId;
 
   const btn = $('#placeOrderBtn');
+  const label = btn.textContent;
   state.submitting = true;
   btn.disabled = true;
-  btn.textContent = 'Placing order…';
+  btn.textContent = 'Sending…';
 
   try {
     const result = await postToAppsScript(payload);
-    const total = typeof result.total === 'number' ? result.total : payload.totals.total;
     $('#successOrderId').textContent = result.orderId || payload.orderId;
     $('#successMessage').innerHTML =
-      `A confirmation is on its way to <strong>${escapeHTML(payload.customer.email)}</strong>.<br /><br />` +
-      `Please send <strong>${money(total)}</strong> by Interac e-transfer to <strong>${escapeHTML(CONFIG.PAYMENT_EMAIL)}</strong> and put your order number in the message.`;
+      `We got your request and sent a copy to <strong>${escapeHTML(payload.customer.email)}</strong>.<br /><br />` +
+      `${escapeHTML(CONFIG.PRICING_NOTE)} We'll email your total and e-transfer details, so please don't send payment yet.`;
     state.cart = [];
     state.pendingOrder = null;
     saveCart();
@@ -724,27 +743,141 @@ async function submitOrder(e) {
     setDrawerView('success');
   } catch (err) {
     console.error('Order error:', err);
-    showStatus(status, `${escapeHTML(err.message)}<br />Your bag is saved. Reference: <strong>${escapeHTML(payload.orderId)}</strong>. Need help? <a href="${escapeHTML(mailtoFallback(payload))}">Email us</a>.`);
-    toast('Order not sent — see details', true);
+    showStatus(status, `${escapeHTML(err.message)}<br />Your list is saved. Reference: <strong>${escapeHTML(payload.orderId)}</strong>. Need help? <a href="${escapeHTML(mailtoFallback(payload))}">Email us</a>.`);
+    toast('Request not sent — see details', true);
   } finally {
     state.submitting = false;
     btn.disabled = false;
-    btn.textContent = 'Place order';
+    btn.textContent = label;
   }
 }
 
 /* ────────────────────────────────────────────────────────────
-   9. CUSTOM MERCH REQUEST
+   12. MY WORK
    ──────────────────────────────────────────────────────────── */
+function workCard(w, i) {
+  const views = w.images.length > 1 ? `<span class="work-views">${w.images.length} views</span>` : '';
+  return `
+    <figure class="work-card" style="--d:${Math.min(i, 8) * 45}ms; --tilt:${i % 2 ? 1.2 : -1.2}deg">
+      <button class="work-media" type="button" data-work="${w.id}" aria-label="Open ${escapeHTML(w.title)}">
+        <img src="${workImg(w.images[0].src)}" alt="${escapeHTML(w.title)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="460" />
+        ${views}
+      </button>
+      <figcaption>
+        <span class="work-tag">${escapeHTML(w.tag)}</span>
+        <strong>${escapeHTML(w.title)}</strong>
+      </figcaption>
+    </figure>`;
+}
+
+function filteredWork() {
+  return WORK.filter(w => state.workFilter === 'all' || w.type === state.workFilter);
+}
+
+function renderWork() {
+  const list = filteredWork();
+  $('#workGrid').innerHTML = list.map(workCard).join('');
+  $('#workCount').textContent = plural(list.length, 'piece');
+}
+
+function renderWorkChips() {
+  $('#workChips').innerHTML = WORK_TYPES.map(t =>
+    `<button class="chip" type="button" data-wtype="${t.id}" aria-pressed="${state.workFilter === t.id}">${escapeHTML(t.label)}</button>`).join('');
+}
+
+function openWork(id) {
+  const list = filteredWork();
+  const index = Math.max(0, list.findIndex(w => w.id === id));
+  state.work = { list, index, view: 0 };
+  syncWork();
+  openDialog($('#workDialog'));
+}
+
+function syncWork() {
+  const { list, index, view } = state.work;
+  const w = list[index];
+  const shot = w.images[view] || w.images[0];
+  $('#wkImage').src = workImg(shot.src);
+  $('#wkImage').alt = `${w.title} — ${shot.label}`;
+  $('#wkTag').textContent = w.tag;
+  $('#wkTitle').textContent = w.title;
+  $('#wkDesc').textContent = w.desc;
+  $('#wkCount').textContent = `${index + 1} / ${list.length}`;
+  $('#wkViews').innerHTML = w.images.length > 1 ? w.images.map((s, i) =>
+    `<button class="chip small" type="button" data-view="${i}" aria-pressed="${i === view}">${escapeHTML(s.label)}</button>`).join('') : '';
+  $('#wkCta').href = `contact.html?like=${encodeURIComponent(w.title)}#custom`;
+  const many = list.length > 1;
+  $('#wkPrev').hidden = !many;
+  $('#wkNext').hidden = !many;
+}
+
+function stepWork(dir) {
+  const s = state.work;
+  if (!s || s.list.length < 2) return;
+  s.index = (s.index + dir + s.list.length) % s.list.length;
+  s.view = 0;
+  syncWork();
+}
+
+function bindWork() {
+  $('#workChips').addEventListener('click', e => {
+    const c = e.target.closest('[data-wtype]'); if (!c) return;
+    state.workFilter = c.dataset.wtype;
+    $$('#workChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.wtype === state.workFilter));
+    renderWork();
+  });
+  $('#workGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-work]'); if (b) openWork(b.dataset.work);
+  });
+  $('#wkPrev').addEventListener('click', () => stepWork(-1));
+  $('#wkNext').addEventListener('click', () => stepWork(1));
+  $('#wkViews').addEventListener('click', e => {
+    const b = e.target.closest('[data-view]'); if (!b) return;
+    state.work.view = Number(b.dataset.view); syncWork();
+  });
+  const dlg = $('#workDialog');
+  dlg.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') stepWork(-1);
+    if (e.key === 'ArrowRight') stepWork(1);
+  });
+  dlg.addEventListener('close', () => state.lastFocus?.focus?.());
+}
+
+function renderWorkTeaser() {
+  const el = $('#workTeaser');
+  if (!el) return;
+  el.innerHTML = WORK.slice(0, 4).map((w, i) => `
+    <a class="teaser-card" href="work.html" style="--tilt:${[-2, 1.5, -1, 2][i % 4]}deg">
+      <img src="${workImg(w.images[0].src)}" alt="${escapeHTML(w.title)}" loading="lazy" width="300" height="340" />
+      <span>${escapeHTML(w.tag)}</span>
+    </a>`).join('');
+}
+
+/* ────────────────────────────────────────────────────────────
+   13. CUSTOM REQUEST FORM (contact page)
+   ──────────────────────────────────────────────────────────── */
+function prefillFromWork(form) {
+  const like = new URLSearchParams(location.search).get('like');
+  if (!like) return;
+  const title = like.replace(/[\u0000-\u001f<>]/g, '').slice(0, 80).trim();
+  if (!title) return;
+  const details = form.elements.details;
+  if (!details.value) details.value = `I'd like something like your "${title}" from My Work.\n\n`;
+  const note = $('#likeNote');
+  if (note) { note.textContent = `Starting from: ${title}`; note.hidden = false; }
+}
+
 function bindCustomForm() {
   const form = $('#customForm');
+  if (!form) return;
   const status = $('#customStatus');
+  prefillFromWork(form);
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     status.hidden = true;
     if (!validateForm(form)) { showStatus(status, 'Please fill in the highlighted fields.'); return; }
-    if (form.website.value) { showStatus(status, 'Thanks! We got your request.', 'ok'); form.reset(); return; }
+    if (form.elements.website?.value) { showStatus(status, 'Thanks! We got your request.', 'ok'); form.reset(); return; }
 
     const f = new FormData(form);
     const payload = {
@@ -752,14 +885,14 @@ function bindCustomForm() {
       source: 'jstyles-shop',
       requestId: makeId('CR'),
       submittedAt: new Date().toISOString(),
-      name: f.get('name').trim(),
-      email: f.get('email').trim().toLowerCase(),
-      phone: f.get('phone').trim(),
-      group: f.get('group').trim(),
+      name: String(f.get('name') || '').trim(),
+      email: String(f.get('email') || '').trim().toLowerCase(),
+      phone: String(f.get('phone') || '').trim(),
+      group: String(f.get('group') || '').trim(),
       items: f.getAll('items'),
       quantity: f.get('quantity'),
       deadline: f.get('deadline'),
-      details: f.get('details').trim()
+      details: String(f.get('details') || '').trim()
     };
 
     if (!isWebAppUrl(CONFIG.APPS_SCRIPT_URL)) {
@@ -786,37 +919,59 @@ function bindCustomForm() {
 }
 
 /* ────────────────────────────────────────────────────────────
-   10. HEADER, NAV, MISC
+   14. HEADER, MENU, MISC
    ──────────────────────────────────────────────────────────── */
 function bindChrome() {
   const header = $('#siteHeader');
-  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 10);
+  const onScroll = () => header?.classList.toggle('scrolled', window.scrollY > 10);
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // Hamburger menu (only on layouts that have one)
+  // Mobile menu
   const menuBtn = $('#menuBtn');
   const nav = $('#mainNav');
+  const setMenu = open => {
+    nav.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open);
+    menuBtn.setAttribute('aria-expanded', open);
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
   if (menuBtn && nav) {
-    const setMenu = open => {
-      nav.classList.toggle('open', open);
-      menuBtn.setAttribute('aria-expanded', open);
-      menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    };
     menuBtn.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
     nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+    window.addEventListener('resize', () => { if (window.innerWidth >= 1000 && nav.classList.contains('open')) setMenu(false); });
   }
-  // Keep the current page's tab in view on scrolling tab bars
-  nav?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
-  $('#typeChips')?.addEventListener('click', e => { const c = e.target.closest('[data-type]'); if (c) setFilter({ type: c.dataset.type }); });
-  $$('[data-reset-filters]').forEach(b => b.addEventListener('click', () => setFilter({ type: 'all' })));
+  // "Shop" dropdown (desktop) — on phones the store links are always listed
+  const subBtns = $$('.nav-sub-btn');
+  const closeSubs = except => subBtns.forEach(b => {
+    if (b === except) return;
+    b.setAttribute('aria-expanded', 'false');
+    b.parentElement.classList.remove('open');
+  });
+  subBtns.forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    closeSubs(btn);
+    btn.setAttribute('aria-expanded', open);
+    btn.parentElement.classList.toggle('open', open);
+  }));
+  document.addEventListener('click', e => { if (!e.target.closest('.has-sub')) closeSubs(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    closeSubs();
+    if (nav?.classList.contains('open')) { setMenu(false); menuBtn.focus(); }
+  });
+
+  // Close a dialog by tapping its backdrop
+  $$('dialog.sheet').forEach(d => d.addEventListener('click', e => { if (e.target === d) closeDialog(d); }));
 
   $$('[data-contact="email"]').forEach(a => { a.href = `mailto:${CONFIG.CONTACT_EMAIL}`; });
   $$('[data-contact="sms"]').forEach(a => { a.href = `sms:${CONFIG.CONTACT_SMS}`; });
-  if ($('#paymentNote')) $('#paymentNote').textContent = `After you order, send payment by Interac e-transfer to ${CONFIG.PAYMENT_EMAIL} with your order number in the message.`;
-  $('#year').textContent = new Date().getFullYear();
+  $$('[data-contact-text="email"]').forEach(el => { el.textContent = CONFIG.CONTACT_EMAIL; });
+  $$('[data-contact-text="sms"]').forEach(el => { el.textContent = CONFIG.CONTACT_PHONE_LABEL; });
+  $$('[data-pricing-note]').forEach(el => { el.textContent = CONFIG.PRICING_NOTE; });
+  $$('.js-year').forEach(el => { el.textContent = new Date().getFullYear(); });
 
   // Clear the red "invalid" outline as soon as a field is edited
   document.addEventListener('input', e => {
@@ -829,18 +984,31 @@ function bindChrome() {
    ──────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   bindChrome();
+
   if (PAGE === 'home') {
-    renderHome();
+    renderStoreTiles($('#collectionGrid'));
+    renderWorkTeaser();
+    return;
+  }
+  if (PAGE === 'work') {
+    renderWorkChips();
+    renderWork();
+    bindWork();
+    return;
+  }
+  if (PAGE === 'contact') {
     bindCustomForm();
     return;
   }
-  // Collection order page (wos.html, tournament.html, aiden-army.html)
+  // Store page (wos.html, tournament.html, aiden-army.html)
   state.cart = loadCart();
-  renderCollectionPage();
+  renderStoreTiles($('#otherCollections'), PAGE_COLLECTION);
   renderChips();
   renderProducts();
   renderCart();
   bindProductSheet();
   bindCart();
+  $('#typeChips').addEventListener('click', e => { const c = e.target.closest('[data-type]'); if (c) setFilter(c.dataset.type); });
+  $$('[data-reset-filters]').forEach(b => b.addEventListener('click', () => setFilter('all')));
   syncCatalog();
 });

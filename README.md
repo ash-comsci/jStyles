@@ -1,45 +1,103 @@
-# jStyles storefront — Option C "Street" — setup
+# jStyles website redesign
 
-Dark street-style design: concrete texture, caution-tape strip, marker-style tags, small logo
-badges on the home page, a 1-2-3 ordering guide on every store page, and hover effects on cards,
-buttons, tabs and sizes. Uses the **same** `script.js` and `Code.gs` as Options A and B. Only the
-`.html` files and `styles.css` differ.
+Street-style redesign of jstyles.pro. Prices are gone from the website: customers send an
+**order request**, and you confirm the price by email.
 
-## Files
-| File | What it does |
-|---|---|
-| `index.html` | Home page: compact banner, links to the three stores, how-it-works, custom-merch form |
-| `wos.html` · `tournament.html` · `aiden-army.html` | The three order pages. Identical layout; each has its own bag and checkout |
-| `styles.css` | Dark street theme, mobile-first (640px / 1000px breakpoints) |
-| `script.js` | Catalog data for all three stores, bags, checkout + custom form → Apps Script |
-| `Code.gs` | Google Apps Script: logs to Sheets, checks prices/stock, emails, calendar entry |
-| `images/web/` | Compressed WebP copies of your product images (~1.5 MB vs ~30 MB of PNGs) |
+## What changed
+- **New look, one style across the site.** Bold condensed type, caution-tape strip, stickers,
+  stencil numbers, retro stripes and a light grain. Built phone-first.
+- **Colours per area.**
+  - jStyles pages (Home, My Work, Contact): Broncos retro orange and sky blue.
+  - WOS Fan Gear (`wos.html`): red, black and white, with product photos on a brushed silver
+    backdrop with a red edge so the black gear stands out.
+  - Aiden's Army (`aiden-army.html`): green.
+  - Tournament Merch (`tournament.html`): royal blue and gold.
+- **Easier navigation.** One menu on every page: Home, Shop (the three stores), My Work, Custom, Contact.
+  On phones it opens full screen; on a computer, Shop is a dropdown.
+- **No pricing anywhere on the site.** Product cards, the product view, the request list and the
+  form show no prices. The "Bag" is now a **request list**, and every store says
+  "Pricing will be confirmed by email."
+- **New My Work page (`work.html`).** Your 4 sample pieces (All Saints Harmonics Hoodie,
+  Aqua Tots Quarter Zip front and back, Supervisor Staff Tee, Orange Performance Tee) with
+  filters and a full-screen viewer. "Want something like this?" opens the custom form with the
+  piece already named. The home page shows them as a strip too.
+- **New WOS items.** Snapback Trucker Cap and Cuffed Toque (both with the red leather patch),
+  listed under Hats. Running `setup()` adds their rows to the Products tab with the price left
+  blank, so **fill in their prices there** before your order emails can show them.
+- **New tournament item.** Warrior Classic 2027 Hoodie in black and white, listed with the other
+  Warrior Classic items on the Tournament page. Its price is also left blank in the Products tab.
+- **Contact page fixed.** `contact.hmtl` is now `contact.html`, with working links and the custom
+  merch form.
+- **Code.gs updated** (see below). Orders still go through the website to your Apps Script.
+- **Tidier folders.** Styles, scripts, images and the Apps Script each have their own folder (below).
+  The duplicate copies of every image that sat at the top level are gone (the same files live
+  under `images/`), and so is the empty `test` placeholder file.
+- **Not touched:** the `nflpicks/` folder is unchanged and nothing on the site links to it.
 
-## 1. Backend (once)
-1. Make a new Google Sheet → **Extensions → Apps Script** → paste `Code.gs`.
-2. Select `setup` in the toolbar → **Run** → approve permissions.
-   This creates **Orders**, **Custom Requests** and **Products** tabs.
-3. **Deploy → New deployment → Web app**. Execute as **Me**, access **Anyone**.
-4. Copy the `/exec` URL.
-5. Optional: run `testOrder` to send yourself a test order email.
+## Folder layout
+```
+index.html, work.html, contact.html      jStyles pages (addresses unchanged)
+wos.html, tournament.html, aiden-army.html  store pages (addresses unchanged)
+CNAME                                    keeps jstyles.pro pointed at the site
+css/styles.css                           all the styling
+js/script.js                             products, My Work pieces, request list, forms
+apps-script/Code.gs                      paste into Google Apps Script (not used by the site directly)
+images/brand/                            jStyles logo and favicon
+images/logos/                            store crests (WOS, Aiden's Army, 613)
+images/products/wos/                     WOS Fan Gear product photos
+images/products/aiden-army/              Aiden's Army product photos
+images/products/tournament/              Tournament Merch product photos
+images/size-charts/                      size charts
+images/work/                             My Work photos
+images/extras/                           photos the site doesn't use right now (kept, not deleted)
+nflpicks/                                family picks site, unchanged and not linked
+```
+The pages stay at the top level so every existing link and QR code (jstyles.pro/wos.html and so on)
+keeps working.
 
-## 2. Front end
-1. In `script.js`, paste the URL into `CONFIG.APPS_SCRIPT_URL`.
-2. Put all the `.html` files, `styles.css`, `script.js` and `images/web/` together in the repo.
-   - To make this the new homepage, replace the root `index.html` (rename the old one first).
-   - Or put everything in a folder such as `/shop/`.
-3. Each store page sends its orders with that store's name in the sheet's **ORDER** column
-   (`WOS Fan Gear`, `Tournament Merch`, `Aiden's Army`).
+## How orders work now
+1. A customer picks items, colours, sizes and quantities and taps **Send order request**.
+2. Code.gs logs each line to the **Orders** tab. The **ORDER** column says which store
+   (`WOS Fan Gear`, `Tournament Merch`, `Aiden's Army` or `jStyles`). Status is
+   "New – confirm price" and Payment is "Unpaid".
+3. The customer gets an HTML email listing their items, colours and sizes, saying
+   pricing will be confirmed by email and not to pay yet.
+4. You get an email with the same list **plus your reference prices** from the Products tab
+   (for you only). Reply to it: the reply goes straight to the customer.
+5. A Calendar entry is added for each order (no prices in it).
 
-Until a URL is pasted, checkout won't submit. Instead it shows an "email this order" link so nothing is lost.
+The Price column in the **Products** tab is now private. The website no longer reads it.
+Stock and the Active checkbox still work as before.
+
+## Deploy steps (do Code.gs FIRST)
+Update Code.gs before you upload the new site. If the new site goes live on the old Code.gs,
+customers would get the old email, which shows a total and asks for an e-transfer.
+
+1. Open your jStyles Google Sheet → **Extensions → Apps Script**.
+2. Select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs` from this zip.
+3. Check the **CONFIG** block at the top: `OWNER_EMAIL`, `PAYMENT_EMAIL`, `CALENDAR_ID`
+   (blank = your main calendar) and `SPREADSHEET_ID` (blank when the script is opened from the Sheet).
+4. Click **Save**. Select `setup` → **Run** (safe to run again; it won't duplicate anything).
+5. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.**
+   This keeps the same `/exec` URL, which `js/script.js` already uses.
+   (Only if you make a brand-new deployment: copy the new `/exec` URL and paste it into
+   `APPS_SCRIPT_URL` near the top of `js/script.js`.)
+6. Optional: run `testOrder` in the editor. It sends a test order email to `OWNER_EMAIL` only
+   and adds a TEST row to the Orders tab (delete it after).
+7. Make the GitHub repo match this zip. The simplest way: delete everything in the repo
+   **except `CNAME` and `nflpicks/`**, then upload the rest of the zip's contents, keeping the folders.
+   That removes the old `contact.hmtl`, `styles.css`, `script.js`, `Code.gs`, `test`, the loose
+   images at the top level and `images/web/`, which the new site no longer uses.
 
 ## Day-to-day
-- **Change a price / mark sold out / close a drop:** edit the **Products** tab
-  (Price, Stock, Active checkbox). The site picks it up on the next page load. No redeploy needed.
-  Stock left blank means unlimited. Stock counts down automatically with each order.
-- **Add a product:** add it to `PRODUCTS` in `script.js` with `collection:` set to the store it belongs to
-  (`fan-gear`, `tournament` or `aiden-army`), and a row in Products with the same ID.
-- **Add a new store page:** copy `wos.html`, change `data-collection` on the `<body>` tag, and add the
-  collection to `COLLECTIONS` in `script.js`.
-- **Track payment:** the Orders tab has `Status` and `Payment` columns. Change `Unpaid` → `Paid` when the e-transfer arrives.
-- **After editing Code.gs:** Deploy → Manage deployments → ✏️ → Version: *New version*. The URL stays the same.
+- **Close a drop or mark sold out:** Products tab, Active checkbox or Stock. No redeploy needed.
+- **Add a product:** put its photo in that store's `images/products/` folder, add it to `PRODUCTS`
+  in `js/script.js` (image like `products/wos/new_item.webp`, `collection:` `fan-gear`,
+  `tournament` or `aiden-army`), and add a row in the Products tab with the same ID.
+- **Add a My Work piece:** put a .webp in `images/work/` and add an entry to `WORK` in `js/script.js`.
+- **After any Code.gs change:** Deploy → Manage deployments → ✏️ → New version.
+
+## One thing to check
+The old contact page showed **info@jstyles.pro**, but the scripts and emails use
+**jstyles.pro@gmail.com**. The new site shows jstyles.pro@gmail.com everywhere. To use the other
+address, change `CONTACT_EMAIL` near the top of `js/script.js` and `OWNER_EMAIL` in `apps-script/Code.gs`.
