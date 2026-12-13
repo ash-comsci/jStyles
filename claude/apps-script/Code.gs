@@ -500,7 +500,13 @@ function testOrder() {
 }
 
 function getSpreadsheet_() {
-  return CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss = CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('This script is not attached to a Google Sheet. Paste your order sheet\'s ID ' +
+      '(the long code between /d/ and /edit in the sheet\'s address) into CONFIG.SPREADSHEET_ID, ' +
+      'or open the sheet and use Extensions → Apps Script instead.');
+  }
+  return ss;
 }
 
 function getSheet_(name, headers) {
