@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>jStyles | Street-Style Team Gear, Ottawa</title>
+  <meta name="description" content="jStyles: soccer-inspired hoodies, tees and hats. Order WOS fan gear, tournament merch, Aiden’s Army apparel, or custom team gear." />
+  <meta name="theme-color" content="#111418" />
+  <meta property="og:title" content="jStyles | Street-Style Team Gear, Ottawa" />
+  <meta property="og:description" content="jStyles: soccer-inspired hoodies, tees and hats. Order WOS fan gear, tournament merch, Aiden’s Army apparel, or custom team gear." />
+  <meta property="og:image" content="images/brand/jstyles_logo.webp" />
+  <link rel="icon" type="image/png" href="images/brand/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script defer src="js/script.js"></script>
+</head>
+<body data-theme="jstyles" data-page="home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="tape" aria-hidden="true"><div class="tape-track"><span>Prices confirmed by email</span><b>✕</b><span>Youth → 3XL</span><b>✕</b><span>Local pickup</span><b>✕</b><span>Made in Ottawa</span><b>✕</b><span>Custom team gear</span><b>✕</b><span>Prices confirmed by email</span><b>✕</b><span>Youth → 3XL</span><b>✕</b><span>Local pickup</span><b>✕</b><span>Made in Ottawa</span><b>✕</b><span>Custom team gear</span><b>✕</b></div></div>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-bar">
+      <a class="brand" href="index.html" aria-label="jStyles home">
+        <img src="images/brand/jstyles_logo.webp" alt="jStyles" width="132" height="44" />
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li class="has-sub">
+            <button class="nav-sub-btn" type="button" aria-expanded="false" aria-controls="shopMenu">Shop <span class="caret" aria-hidden="true"></span></button>
+            <ul class="sub-menu" id="shopMenu">
+              <li><a class="store-link theme-wos" href="wos.html"><i aria-hidden="true"></i>WOS Fan Gear</a></li>
+              <li><a class="store-link theme-tournament" href="tournament.html"><i aria-hidden="true"></i>Tournament Merch</a></li>
+              <li><a class="store-link theme-aiden" href="aiden-army.html"><i aria-hidden="true"></i>Aiden's Army</a></li>
+            </ul>
+          </li>
+          <li><a href="work.html">My Work</a></li>
+          <li><a href="contact.html#custom">Custom</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker mono">est. 2024 · ottawa · team gear</p>
+          <h1 id="heroTitle" class="hero-title">
+            <span class="line">Rep</span>
+            <span class="line outline">your</span>
+            <span class="line">squad<span class="dot">.</span></span>
+          </h1>
+          <p class="hero-sub">Soccer-inspired street gear for clubs, tournaments and causes. Pick a store, pick a size, send your request.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-accent" href="#collections">Shop the stores <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="work.html">See my work</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-badge">
+            <img src="images/brand/jstyles_logo.webp" alt="" width="360" height="120" />
+          </div>
+          <span class="sticker hero-sticker">Made in the 613</span>
+          <span class="stencil hero-num">24</span>
+        </div>
+      </div>
+      <div class="retro-stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+    </section>
+
+    <section class="section" id="collections" aria-labelledby="collectionsTitle">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="stencil section-num" aria-hidden="true">01</span>
+          <div>
+            <p class="kicker mono">Pick your store</p>
+            <h2 class="section-title" id="collectionsTitle">The stores</h2>
+          </div>
+        </header>
+        <!-- Filled by script.js from COLLECTIONS -->
+        <div class="tile-grid" id="collectionGrid"></div>
+      </div>
+    </section>
+
+    <section class="section work-band" aria-labelledby="workTitle">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="stencil section-num" aria-hidden="true">02</span>
+          <div>
+            <p class="kicker mono">Past custom jobs</p>
+            <h2 class="section-title" id="workTitle">My work</h2>
+          </div>
+          <a class="head-link" href="work.html">See it all <span aria-hidden="true">→</span></a>
+        </header>
+        <div class="teaser-row" id="workTeaser"></div>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="howTitle">
+      <div class="wrap">
+        <header class="section-head">
+          <span class="stencil section-num" aria-hidden="true">03</span>
+          <div>
+            <p class="kicker mono">How it works</p>
+            <h2 class="section-title" id="howTitle">4 steps. That's it.</h2>
+          </div>
+        </header>
+        <ol class="steps">
+          <li><span class="stencil step-num">01</span><h3>Pick your gear</h3><p>Choose a store, tap an item, pick a size and colour.</p></li>
+          <li><span class="stencil step-num">02</span><h3>Send your request</h3><p>Add it to your list and send it with your name and email.</p></li>
+          <li><span class="stencil step-num">03</span><h3>Get your price</h3><p>We email you to confirm pricing and your order number.</p></li>
+          <li><span class="stencil step-num">04</span><h3>E-transfer &amp; pickup</h3><p>Pay once your price is confirmed. We tell you when it's ready.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="cta-band" id="custom" aria-labelledby="customTitle">
+      <div class="wrap cta-grid">
+        <div>
+          <p class="kicker mono">Custom orders</p>
+          <h2 id="customTitle" class="cta-title">Your team.<br /><span class="outline">Your kit.</span></h2>
+          <p>Teams, schools, tournaments, fundraisers. Tell us the idea and we'll design it, quote it and make it.</p>
+        </div>
+        <ul class="tick-list">
+          <li>Free mock-up before you commit</li>
+          <li>Hoodies, quarter zips, tees, tanks, sweats, caps</li>
+          <li>Youth &amp; adult sizes, any run size</li>
+          <li>Your own online order page</li>
+        </ul>
+        <a class="btn btn-accent btn-big" href="contact.html#custom">Start a custom order <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+
+
+  <footer class="site-footer">
+    <div class="retro-stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <img src="images/brand/jstyles_logo.webp" alt="jStyles" width="132" height="44" loading="lazy" />
+        <p class="mono small">Apparel &amp; gear · Est. 2024 · Ottawa, ON</p>
+        <p class="sticker small-sticker" data-pricing-note>Pricing will be confirmed by email.</p>
+      </div>
+      <nav class="footer-col" aria-label="Stores">
+        <p class="mono label">Shop</p>
+        <a href="wos.html">WOS Fan Gear</a><a href="tournament.html">Tournament Merch</a><a href="aiden-army.html">Aiden's Army</a>
+      </nav>
+      <nav class="footer-col" aria-label="jStyles">
+        <p class="mono label">jStyles</p>
+        <a href="work.html">My Work</a><a href="contact.html#custom">Custom merch</a><a href="contact.html">Contact</a>
+      </nav>
+      <div class="footer-col">
+        <p class="mono label">Reach us</p>
+        <a data-contact="email" href="contact.html">Email us</a><a data-contact="sms" href="contact.html">Text us</a>
+      </div>
+    </div>
+    <div class="wrap footer-base mono small">© <span class="js-year">2026</span> jStyles · Payment by Interac e-transfer after we confirm your price</div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

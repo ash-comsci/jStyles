@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Contact & Custom Orders | jStyles</title>
+  <meta name="description" content="Contact jStyles or start a custom merch order for your team, school, tournament or fundraiser." />
+  <meta name="theme-color" content="#111418" />
+  <meta property="og:title" content="Contact & Custom Orders | jStyles" />
+  <meta property="og:description" content="Contact jStyles or start a custom merch order for your team, school, tournament or fundraiser." />
+  <meta property="og:image" content="images/brand/jstyles_logo.webp" />
+  <link rel="icon" type="image/png" href="images/brand/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script defer src="js/script.js"></script>
+</head>
+<body data-theme="jstyles" data-page="contact">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="tape" aria-hidden="true"><div class="tape-track"><span>Prices confirmed by email</span><b>✕</b><span>Youth → 3XL</span><b>✕</b><span>Local pickup</span><b>✕</b><span>Made in Ottawa</span><b>✕</b><span>Custom team gear</span><b>✕</b><span>Prices confirmed by email</span><b>✕</b><span>Youth → 3XL</span><b>✕</b><span>Local pickup</span><b>✕</b><span>Made in Ottawa</span><b>✕</b><span>Custom team gear</span><b>✕</b></div></div>
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-bar">
+      <a class="brand" href="index.html" aria-label="jStyles home">
+        <img src="images/brand/jstyles_logo.webp" alt="jStyles" width="132" height="44" />
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li class="has-sub">
+            <button class="nav-sub-btn" type="button" aria-expanded="false" aria-controls="shopMenu">Shop <span class="caret" aria-hidden="true"></span></button>
+            <ul class="sub-menu" id="shopMenu">
+              <li><a class="store-link theme-wos" href="wos.html"><i aria-hidden="true"></i>WOS Fan Gear</a></li>
+              <li><a class="store-link theme-tournament" href="tournament.html"><i aria-hidden="true"></i>Tournament Merch</a></li>
+              <li><a class="store-link theme-aiden" href="aiden-army.html"><i aria-hidden="true"></i>Aiden's Army</a></li>
+            </ul>
+          </li>
+          <li><a href="work.html">My Work</a></li>
+          <li><a href="contact.html#custom">Custom</a></li>
+          <li><a href="contact.html" aria-current="page">Contact</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero" aria-labelledby="pageTitle">
+      <div class="wrap">
+        <p class="kicker mono">jStyles · contact</p>
+        <h1 id="pageTitle" class="page-title">Get in <span class="outline">touch</span></h1>
+        <p class="page-sub">Questions, custom gear or tournament merch help. Reach out and we'll get back to you, usually within 1–2 days.</p>
+        <div class="contact-cards">
+          <a class="contact-card" data-contact="email" href="contact.html">
+            <span class="mono label">Email</span>
+            <strong data-contact-text="email">Email us</strong>
+          </a>
+          <a class="contact-card" data-contact="sms" href="contact.html">
+            <span class="mono label">Text</span>
+            <strong data-contact-text="sms">Text us</strong>
+          </a>
+        </div>
+      </div>
+      <div class="retro-stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+    </section>
+
+    <section class="section custom-panel" id="custom" aria-labelledby="customTitle">
+      <div class="wrap custom-grid">
+        <div class="custom-copy">
+          <p class="kicker mono">Custom orders</p>
+          <h2 id="customTitle" class="section-title">Your team.<br />Your kit.</h2>
+          <p>Teams, schools, tournaments, fundraisers. Tell us the idea and we'll design it, quote it and make it.</p>
+          <ul class="tick-list">
+            <li>Free mock-up before you commit</li>
+            <li>Hoodies, quarter zips, tees, tanks, sweats, caps</li>
+            <li>Youth &amp; adult sizes, any run size</li>
+            <li>Pricing confirmed by email</li>
+          </ul>
+          <a class="head-link" href="work.html">See past work <span aria-hidden="true">→</span></a>
+        </div>
+
+        <form class="form-card" id="customForm" novalidate>
+          <p class="like-note mono" id="likeNote" hidden></p>
+          <div class="field-row">
+            <label class="field"><span>Name *</span><input name="name" autocomplete="name" required /></label>
+            <label class="field"><span>Email *</span><input name="email" type="email" autocomplete="email" inputmode="email" required /></label>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" /></label>
+            <label class="field"><span>Team / school / group</span><input name="group" autocomplete="organization" /></label>
+          </div>
+          <fieldset class="field">
+            <legend>What do you need?</legend>
+            <div class="toggle-grid">
+              <label class="toggle"><input type="checkbox" name="items" value="Hoodies" /><span>Hoodies</span></label>
+              <label class="toggle"><input type="checkbox" name="items" value="Quarter zips" /><span>¼ zips</span></label>
+              <label class="toggle"><input type="checkbox" name="items" value="T-shirts" /><span>Tees</span></label>
+              <label class="toggle"><input type="checkbox" name="items" value="Hats" /><span>Hats</span></label>
+              <label class="toggle"><input type="checkbox" name="items" value="Long sleeves" /><span>Long sleeves</span></label>
+              <label class="toggle"><input type="checkbox" name="items" value="Sweats" /><span>Sweats</span></label>
+              <label class="toggle"><input type="checkbox" name="items" value="Other" /><span>Other</span></label>
+            </div>
+          </fieldset>
+          <div class="field-row">
+            <label class="field"><span>Approx. quantity</span><input name="quantity" type="number" min="1" inputmode="numeric" /></label>
+            <label class="field"><span>Needed by</span><input name="deadline" type="date" /></label>
+          </div>
+          <label class="field"><span>Your idea *</span><textarea name="details" rows="5" required placeholder="Colours, logo, text, where you'll wear it…"></textarea></label>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+          <p class="form-status" id="customStatus" role="status" hidden></p>
+          <button class="btn btn-accent btn-block" type="submit">Send request <span aria-hidden="true">→</span></button>
+          <p class="fine-print">We usually reply within 1–2 days. <span data-pricing-note>Pricing will be confirmed by email.</span></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+
+  <footer class="site-footer">
+    <div class="retro-stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <img src="images/brand/jstyles_logo.webp" alt="jStyles" width="132" height="44" loading="lazy" />
+        <p class="mono small">Apparel &amp; gear · Est. 2024 · Ottawa, ON</p>
+        <p class="sticker small-sticker" data-pricing-note>Pricing will be confirmed by email.</p>
+      </div>
+      <nav class="footer-col" aria-label="Stores">
+        <p class="mono label">Shop</p>
+        <a href="wos.html">WOS Fan Gear</a><a href="tournament.html">Tournament Merch</a><a href="aiden-army.html">Aiden's Army</a>
+      </nav>
+      <nav class="footer-col" aria-label="jStyles">
+        <p class="mono label">jStyles</p>
+        <a href="work.html">My Work</a><a href="contact.html#custom">Custom merch</a><a href="contact.html">Contact</a>
+      </nav>
+      <div class="footer-col">
+        <p class="mono label">Reach us</p>
+        <a data-contact="email" href="contact.html">Email us</a><a data-contact="sms" href="contact.html">Text us</a>
+      </div>
+    </div>
+    <div class="wrap footer-base mono small">© <span class="js-year">2026</span> jStyles · Payment by Interac e-transfer after we confirm your price</div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
