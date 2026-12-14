@@ -49,6 +49,8 @@ const CONFIG = {
   DEFAULT_STREAM: 'jStyles',                // ORDER column value when a page doesn't say
   PRICING_NOTE: 'Pricing will be confirmed by email.',
   MAX_ITEMS: 60,
+  MAX_ATTACHMENTS: 3,                     // files on a custom request
+  MAX_ATTACHMENT_MB: 5,                   // per file
   MAX_QTY_PER_LINE: 50
 };
 
@@ -269,6 +271,10 @@ function handleCustomRequest_(p) {
   if (!isEmail_(r.email)) throw userError_('Please enter a valid email address.');
   if (!r.details) throw userError_('Please tell us a little about your idea.');
 
+  const files = readAttachments_(p.attachments);
+  const fileNames = files.map(function (b) { return b.getName(); });
+  const sheetDetails = fileNames.length ? r.details + '\n\nAttached files (in your email): ' + fileNames.join(', ') : r.details;
+
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -277,7 +283,7 @@ function handleCustomRequest_(p) {
       .createTextFinder(r.requestId).matchEntireCell(true).findNext()) {
       return { ok: true, requestId: r.requestId, duplicate: true };
     }
-    sheet.appendRow([new Date(), r.requestId, 'New', r.name, r.email, r.phone, r.group, r.items, r.quantity, r.deadline, r.details]);
+    sheet.appendRow([new Date(), r.requestId, 'New', r.name, r.email, r.phone, r.group, r.items, r.quantity, r.deadline, sheetDetails]);
   } finally {
     lock.releaseLock();
   }
@@ -290,8 +296,10 @@ function handleCustomRequest_(p) {
       htmlBody: emailShell_('New custom request',
         table_([
           ['Reference', r.requestId], ['Name', r.name], ['Email', r.email], ['Phone', r.phone], ['Team / group', r.group],
-          ['Items', r.items], ['Quantity', r.quantity], ['Needed by', r.deadline]
-        ]) + '<p style="margin:18px 0 6px;font-weight:700;">Details</p><p style="white-space:pre-wrap;margin:0;">' + esc_(r.details) + '</p>')
+          ['Items', r.items], ['Quantity', r.quantity], ['Needed by', r.deadline],
+          ['Files', fileNames.length ? fileNames.join(', ') + ' (attached)' : 'None']
+        ]) + '<p style="margin:18px 0 6px;font-weight:700;">Details</p><p style="white-space:pre-wrap;margin:0;">' + esc_(r.details) + '</p>'),
+      attachments: files
     });
   }, 'custom owner email');
 
@@ -303,11 +311,42 @@ function handleCustomRequest_(p) {
       subject: 'We got your custom merch request',
       htmlBody: emailShell_('Thanks, ' + esc_(r.name.split(' ')[0]) + '!',
         '<p>We received your custom merch request and will reach out within 1–2 days to talk through design, pricing and timing.</p>' +
+        (fileNames.length ? '<p>Files we received: ' + esc_(fileNames.join(', ')) + '</p>' : '') +
         '<p style="color:#9a9aa2;">Reference: ' + esc_(r.requestId) + '</p>')
     });
   }, 'custom customer email');
 
   return { ok: true, requestId: r.requestId };
+}
+
+/* Files a customer attaches to a custom request: images or PDFs only,
+   checked here again because anyone can post to the web app. */
+const ATTACHMENT_TYPES = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp',
+  'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf'
+};
+function readAttachments_(list) {
+  if (!Array.isArray(list) || !list.length) return [];
+  if (list.length > CONFIG.MAX_ATTACHMENTS) throw userError_('Please attach ' + CONFIG.MAX_ATTACHMENTS + ' files or fewer.');
+  return list.map(function (a, i) {
+    a = a || {};
+    let type = clean_(a.type, 60).toLowerCase();
+    const rawName = clean_(a.name, 120) || 'file-' + (i + 1);
+    const ext = (rawName.match(/\.([a-z0-9]+)$/i) || [])[1];
+    if (!ATTACHMENT_TYPES[type] && ext) {
+      const byExt = Object.keys(ATTACHMENT_TYPES).filter(function (t) { return ATTACHMENT_TYPES[t] === ext.toLowerCase().replace('jpeg', 'jpg'); })[0];
+      if (byExt) type = byExt;
+    }
+    if (!ATTACHMENT_TYPES[type]) throw userError_(rawName + ' isn\'t an image or PDF.');
+    let bytes;
+    try { bytes = Utilities.base64Decode(String(a.data || '')); }
+    catch (e) { throw userError_('We couldn\'t read ' + rawName + '. Please try attaching it again.'); }
+    if (!bytes.length) throw userError_(rawName + ' looks empty.');
+    if (bytes.length > CONFIG.MAX_ATTACHMENT_MB * 1048576) throw userError_(rawName + ' is over ' + CONFIG.MAX_ATTACHMENT_MB + ' MB.');
+    let name = rawName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '');
+    if (!/\.[a-z0-9]+$/i.test(name)) name += '.' + ATTACHMENT_TYPES[type];
+    return Utilities.newBlob(bytes, type, name);
+  });
 }
 
 /* ════════════════════════════════════════════════════════════

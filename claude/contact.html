@@ -111,6 +111,8 @@
             <label class="field"><span>Needed by</span><input name="deadline" type="date" /></label>
           </div>
           <label class="field"><span>Your idea *</span><textarea name="details" rows="5" required placeholder="Colours, logo, text, where you'll wear it…"></textarea></label>
+          <label class="field"><span>Attach files (optional)</span><input name="files" id="customFiles" type="file" accept="image/*,.pdf,application/pdf" multiple /><small class="field-hint">Logos, sketches or photos. Up to 3 images or PDFs, 5 MB each.</small></label>
+          <ul class="file-list" id="customFileList" hidden></ul>
           <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
           <p class="form-status" id="customStatus" role="status" hidden></p>
           <button class="btn btn-accent btn-block" type="submit">Send request <span aria-hidden="true">→</span></button>

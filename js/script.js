@@ -29,6 +29,9 @@ const CONFIG = {
   PRICING_NOTE: 'Pricing will be confirmed by email.',
   MAX_QTY_PER_LINE: 25,
   REQUEST_TIMEOUT_MS: 45000,
+  UPLOAD_TIMEOUT_MS: 120000,       // custom requests with files take longer
+  MAX_UPLOAD_FILES: 3,
+  MAX_UPLOAD_MB: 5,
   STORAGE_KEY: 'jstyles_cart_v1'
 };
 
@@ -588,9 +591,9 @@ function bindCart() {
 /* ────────────────────────────────────────────────────────────
    10. APPS SCRIPT CONNECTION
    ──────────────────────────────────────────────────────────── */
-async function postToAppsScript(payload) {
+async function postToAppsScript(payload, timeoutMs = CONFIG.REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
       method: 'POST',
@@ -867,17 +870,63 @@ function prefillFromWork(form) {
   if (note) { note.textContent = `Starting from: ${title}`; note.hidden = false; }
 }
 
+/* File uploads on the custom form: images or PDFs, sent to Apps Script as base64
+   and attached to the owner email. */
+const UPLOAD_TYPES = /^(image\/(png|jpe?g|gif|webp|heic|heif)|application\/pdf)$/i;
+const UPLOAD_EXT = /\.(png|jpe?g|gif|webp|heic|heif|pdf)$/i;
+
+function formatBytes(n) {
+  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+function checkUploads(files) {
+  const max = CONFIG.MAX_UPLOAD_FILES, maxBytes = CONFIG.MAX_UPLOAD_MB * 1048576;
+  if (files.length > max) return `Please attach ${max} files or fewer.`;
+  for (const f of files) {
+    if (!(UPLOAD_TYPES.test(f.type) || UPLOAD_EXT.test(f.name))) return `${f.name} isn't an image or PDF.`;
+    if (f.size > maxBytes) return `${f.name} is over ${CONFIG.MAX_UPLOAD_MB} MB. Please send a smaller copy.`;
+    if (f.size === 0) return `${f.name} looks empty.`;
+  }
+  return '';
+}
+
+function readFileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = () => reject(new Error(`Couldn't read ${file.name}.`));
+    reader.readAsDataURL(file);
+  });
+}
+
 function bindCustomForm() {
   const form = $('#customForm');
   if (!form) return;
   const status = $('#customStatus');
   prefillFromWork(form);
 
+  const fileInput = form.elements.files;
+  const fileList = $('#customFileList');
+  const showFiles = () => {
+    if (!fileInput || !fileList) return;
+    const files = [...fileInput.files];
+    fileList.innerHTML = files.map(f => `<li><span>${escapeHTML(f.name)}</span><span>${formatBytes(f.size)}</span></li>`).join('');
+    fileList.hidden = !files.length;
+    const problem = checkUploads(files);
+    fileInput.setAttribute('aria-invalid', problem ? 'true' : 'false');
+    if (problem) showStatus(status, escapeHTML(problem)); else status.hidden = true;
+  };
+  fileInput?.addEventListener('change', showFiles);
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
     status.hidden = true;
     if (!validateForm(form)) { showStatus(status, 'Please fill in the highlighted fields.'); return; }
     if (form.elements.website?.value) { showStatus(status, 'Thanks! We got your request.', 'ok'); form.reset(); return; }
+
+    const files = fileInput ? [...fileInput.files] : [];
+    const uploadProblem = checkUploads(files);
+    if (uploadProblem) { showStatus(status, escapeHTML(uploadProblem)); return; }
 
     const f = new FormData(form);
     const payload = {
@@ -896,7 +945,8 @@ function bindCustomForm() {
     };
 
     if (!isWebAppUrl(CONFIG.APPS_SCRIPT_URL)) {
-      const body = `Name: ${payload.name}\nGroup: ${payload.group}\nItems: ${payload.items.join(', ')}\nQuantity: ${payload.quantity}\nNeeded by: ${payload.deadline}\n\n${payload.details}`;
+      const fileNote = files.length ? `\n\n(Please attach these files to this email: ${files.map(x => x.name).join(', ')})` : '';
+      const body = `Name: ${payload.name}\nGroup: ${payload.group}\nItems: ${payload.items.join(', ')}\nQuantity: ${payload.quantity}\nNeeded by: ${payload.deadline}\n\n${payload.details}${fileNote}`;
       location.href = `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent('Custom merch request')}&body=${encodeURIComponent(body)}`;
       return;
     }
@@ -904,10 +954,18 @@ function bindCustomForm() {
     const btn = form.querySelector('button[type="submit"]');
     const label = btn.innerHTML;
     btn.disabled = true;
-    btn.textContent = 'Sending…';
+    btn.textContent = files.length ? 'Uploading files…' : 'Sending…';
     try {
-      await postToAppsScript(payload);
+      if (files.length) {
+        payload.attachments = await Promise.all(files.map(async file => ({
+          name: file.name,
+          type: file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/octet-stream'),
+          data: await readFileBase64(file)
+        })));
+      }
+      await postToAppsScript(payload, files.length ? CONFIG.UPLOAD_TIMEOUT_MS : CONFIG.REQUEST_TIMEOUT_MS);
       form.reset();
+      if (fileList) { fileList.innerHTML = ''; fileList.hidden = true; }
       showStatus(status, `<strong>Request sent!</strong> We'll be in touch at ${escapeHTML(payload.email)} soon.`, 'ok');
     } catch (err) {
       showStatus(status, `${escapeHTML(err.message)} You can also email <a href="mailto:${CONFIG.CONTACT_EMAIL}">${CONFIG.CONTACT_EMAIL}</a>.`);

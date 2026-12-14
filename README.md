@@ -28,6 +28,10 @@ Street-style redesign of jstyles.pro. Prices are gone from the website: customer
   Warrior Classic items on the Tournament page. Its price is also left blank in the Products tab.
 - **Contact page fixed.** `contact.hmtl` is now `contact.html`, with working links and the custom
   merch form.
+- **File uploads on the custom form.** Customers can attach up to 3 images or PDFs (5 MB each),
+  like a logo or a sketch. They come to jstyles.pro@gmail.com as attachments on the
+  "Custom merch request" email, and their names are noted in the Custom Requests tab. This needs
+  the new `Code.gs` deployed; until then the old script won't receive the files.
 - **Code.gs updated** (see below). Orders still go through the website to your Apps Script.
 - **Tidier folders.** Styles, scripts, images and the Apps Script each have their own folder (below).
   The duplicate copies of every image that sat at the top level are gone (the same files live
