@@ -288,8 +288,13 @@ function handleCustomRequest_(p) {
     lock.releaseLock();
   }
 
-  safely_(function () {
-    MailApp.sendEmail({
+  // Owner email with the files attached. If Gmail refuses the attachments, send it
+  // again without them and say why, so a request is never lost.
+  const ownerMail = function (withFiles, problem) {
+    const fileLine = !fileNames.length ? 'None'
+      : withFiles ? fileNames.join(', ') + ' (attached)'
+      : fileNames.join(', ') + ' (NOT attached: ' + problem + ')';
+    const msg = {
       to: CONFIG.OWNER_EMAIL,
       replyTo: r.email,
       subject: 'Custom merch request — ' + r.name + (r.group ? ' (' + r.group + ')' : ''),
@@ -297,11 +302,18 @@ function handleCustomRequest_(p) {
         table_([
           ['Reference', r.requestId], ['Name', r.name], ['Email', r.email], ['Phone', r.phone], ['Team / group', r.group],
           ['Items', r.items], ['Quantity', r.quantity], ['Needed by', r.deadline],
-          ['Files', fileNames.length ? fileNames.join(', ') + ' (attached)' : 'None']
-        ]) + '<p style="margin:18px 0 6px;font-weight:700;">Details</p><p style="white-space:pre-wrap;margin:0;">' + esc_(r.details) + '</p>'),
-      attachments: files
-    });
-  }, 'custom owner email');
+          ['Files', fileLine]
+        ]) + '<p style="margin:18px 0 6px;font-weight:700;">Details</p><p style="white-space:pre-wrap;margin:0;">' + esc_(r.details) + '</p>')
+    };
+    if (withFiles && files.length) msg.attachments = files;
+    MailApp.sendEmail(msg);
+  };
+  try {
+    ownerMail(true);
+  } catch (err) {
+    console.error('custom owner email with files failed: ' + err);
+    safely_(function () { ownerMail(false, String(err && err.message || err).slice(0, 200)); }, 'custom owner email');
+  }
 
   safely_(function () {
     MailApp.sendEmail({
