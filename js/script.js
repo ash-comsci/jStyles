@@ -15,7 +15,7 @@
 const CONFIG = {
   // Deploy Code.gs as a Web app (Execute as: Me · Access: Anyone),
   // then paste the URL that ends in /exec here.
-  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzEgeWhbHnwxlhiKhf9udiKCMOTPfBuOHpd9tcresVmiNnU0DaksWyzfS6GzyzVSyFf3w/exec',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzlguwlYsCG_GmUfQSM79kjxQ3qdzdlsiVWQ5lrice8OKmo09xlXUUStkF0scDpfFS_/exec',
 
   // Ask the Apps Script which items are sold out / closed on page load
   // (Products sheet → Stock and Active columns). Prices are never sent to the site.
