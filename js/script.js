@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════
    jStyles storefront — script.js
    • Menu, store tiles, product catalog (no prices on the web)
-   • Product sheet → request list → "Send request" to Apps Script
+   • Pick colour/size on the card → cart → "Send request" to Apps Script
    • My Work gallery + lightbox
    • Custom request form (contact page)
    Orders go to the Google Apps Script web app as JSON
@@ -319,20 +319,39 @@ function renderProducts() {
       ? `<span class="badge out">${p.status === 'closed' ? 'Drop closed' : 'Sold out'}</span>`
       : lowStock ? `<span class="badge">Only ${p.stock} left</span>`
       : p.badge ? `<span class="badge">${escapeHTML(p.badge)}</span>` : '';
-    const dots = p.colors ? `<span class="dots" aria-label="${p.colors.length} colours">${p.colors.map(c => `<i style="background:${c.hex}"></i>`).join('')}</span>` : '<span></span>';
+    const sizes = p.sizes.flatMap(g => g.sizes);
+    const needsSize = sizes.length > 1;
+    const short = v => v.replace(/^(Youth|Adult) /, '');
+    const sizeSelect = !needsSize ? '' : `
+          <label class="card-field"><span class="sr-only">Size for ${escapeHTML(p.name)}</span>
+            <select class="card-select" data-card-size ${available ? '' : 'disabled'}>
+              <option value="">Pick a size</option>
+              ${p.sizes.map(g => p.sizes.length > 1
+                ? `<optgroup label="${escapeHTML(g.title)}">${g.sizes.map(v => `<option value="${escapeHTML(v)}">${escapeHTML(g.title)} ${escapeHTML(short(v))}</option>`).join('')}</optgroup>`
+                : g.sizes.map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('')).join('')}
+            </select></label>`;
+    const optionSelect = !p.option ? '' : `
+          <label class="card-field"><span class="sr-only">${escapeHTML(p.option.label)}</span>
+            <select class="card-select" data-card-option ${available ? '' : 'disabled'}>
+              ${p.option.values.map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('')}
+            </select></label>`;
+    const swatches = !p.colors ? '' : `
+          <div class="card-swatches" role="radiogroup" aria-label="Colour for ${escapeHTML(p.name)}">
+            ${p.colors.map((c, ci) => `<button class="swatch sm" type="button" role="radio" data-card-color="${escapeHTML(c.name)}" aria-checked="${ci === 0}" style="--sw:${c.hex}" aria-label="${escapeHTML(c.name)}" title="${escapeHTML(c.name)}"></button>`).join('')}
+            <span class="card-color-name">${escapeHTML(p.colors[0].name)}</span>
+          </div>`;
     return `
-      <article class="product-card${available ? '' : ' is-out'}" style="--d:${Math.min(i, 8) * 45}ms">
-        <button class="media" type="button" data-open="${p.id}" aria-label="View ${escapeHTML(p.name)}">
+      <article class="product-card${available ? '' : ' is-out'}" data-pid="${p.id}" style="--d:${Math.min(i, 8) * 45}ms">
+        <button class="media" type="button" data-open="${p.id}" aria-label="Details for ${escapeHTML(p.name)}">
           <img src="${productImage(p)}" alt="${escapeHTML(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="460" />
           ${badge}
         </button>
         <div class="body">
           <h3>${escapeHTML(p.name)}</h3>
-          <p class="meta">${p.colors ? p.colors.length + ' colours · ' : ''}${escapeHTML(p.sizes.map(g => g.title).join(' + '))}</p>
-          <div class="row">
-            ${dots}
-            <button class="quick-add" type="button" data-quick="${p.id}" ${available ? '' : 'disabled'} aria-label="Add ${escapeHTML(p.name)} to your request list">${available ? 'Add +' : 'Closed'}</button>
-          </div>
+          <button class="details-link" type="button" data-open="${p.id}">Details${p.sizeChart ? ' &amp; size chart' : ''}</button>
+          ${swatches}${optionSelect}${sizeSelect}
+          <p class="card-error" role="alert" hidden>Pick a size first.</p>
+          <button class="quick-add" type="button" data-quick="${p.id}" ${available ? '' : 'disabled'}>${available ? 'Add to cart' : (p.status === 'closed' ? 'Drop closed' : 'Sold out')}</button>
         </div>
       </article>`;
   }).join('');
@@ -353,13 +372,13 @@ function closeDialog(dlg) {
   if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
 }
 
-function openProduct(id) {
+function openProduct(id, colorName) {
   const p = productById(id);
   if (!p) return;
   const onlySize = p.sizes.length === 1 && p.sizes[0].sizes.length === 1 ? p.sizes[0].sizes[0] : null;
   state.pd = {
     product: p,
-    color: p.colors ? p.colors[0].name : '',
+    color: p.colors ? ((colorName && p.colors.some(c => c.name === colorName)) ? colorName : p.colors[0].name) : '',
     option: p.option ? p.option.values[0] : '',
     size: onlySize || '',
     qty: 1
@@ -393,7 +412,7 @@ function openProduct(id) {
   const available = isAvailable(p);
   const add = $('#pdAddBtn');
   add.disabled = !available;
-  add.textContent = available ? 'Add to request list' : (p.status === 'closed' ? 'Drop closed' : 'Sold out');
+  add.textContent = available ? 'Add to cart' : (p.status === 'closed' ? 'Drop closed' : 'Sold out');
   const stockEl = $('#pdStock');
   stockEl.hidden = !(typeof p.stock === 'number' && p.stock > 0 && p.stock <= 5);
   stockEl.textContent = `Hurry — only ${p.stock} left.`;
@@ -413,7 +432,7 @@ function syncProductSheet() {
   $$('#pdOptions .size-btn').forEach(b => b.setAttribute('aria-checked', b.dataset.option === s.option));
   $$('#pdSizes .size-btn').forEach(b => b.setAttribute('aria-checked', b.dataset.size === s.size));
   $('#pdQty').textContent = s.qty;
-  if (isAvailable(p)) $('#pdAddBtn').textContent = s.qty > 1 ? `Add ${s.qty} to request list` : 'Add to request list';
+  if (isAvailable(p)) $('#pdAddBtn').textContent = s.qty > 1 ? `Add ${s.qty} to cart` : 'Add to cart';
 }
 
 function lineCap(p) {
@@ -436,19 +455,53 @@ function addToCart({ productId, color = '', size, option = '', qty = 1 }) {
 function bindProductSheet() {
   const dlg = $('#productDialog');
 
-  $('#productGrid').addEventListener('click', e => {
+  const grid = $('#productGrid');
+  grid.addEventListener('change', e => {
+    if (e.target.matches('[data-card-size]')) {
+      const card = e.target.closest('.product-card');
+      card.querySelector('.card-error').hidden = true;
+      e.target.removeAttribute('aria-invalid');
+    }
+  });
+  grid.addEventListener('click', e => {
+    const card = e.target.closest('.product-card');
+    const swatch = e.target.closest('[data-card-color]');
+    if (swatch && card) {
+      const p = productById(card.dataset.pid);
+      card.querySelectorAll('[data-card-color]').forEach(b => b.setAttribute('aria-checked', b === swatch));
+      card.querySelector('.card-color-name').textContent = swatch.dataset.cardColor;
+      const im = card.querySelector('.media img');
+      im.src = productImage(p, swatch.dataset.cardColor);
+      im.alt = `${p.name} — ${swatch.dataset.cardColor}`;
+      return;
+    }
     const open = e.target.closest('[data-open]');
+    if (open) {
+      const chosen = card?.querySelector('[data-card-color][aria-checked="true"]')?.dataset.cardColor;
+      openProduct(open.dataset.open, chosen);
+      return;
+    }
     const quick = e.target.closest('[data-quick]');
-    if (open) openProduct(open.dataset.open);
-    if (quick) {
-      const p = productById(quick.dataset.quick);
-      const single = !p.colors && !p.option && p.sizes.length === 1 && p.sizes[0].sizes.length === 1;
-      if (single) {
-        addToCart({ productId: p.id, size: p.sizes[0].sizes[0] });
-        toast(`✓ ${p.name} added to your list`);
-      } else {
-        openProduct(p.id);
-      }
+    if (!quick || !card) return;
+    const p = productById(quick.dataset.quick);
+    const all = p.sizes.flatMap(g => g.sizes);
+    const sizeSel = card.querySelector('[data-card-size]');
+    const size = all.length === 1 ? all[0] : (sizeSel?.value || '');
+    if (!size) {
+      card.querySelector('.card-error').hidden = false;
+      sizeSel?.setAttribute('aria-invalid', 'true');
+      sizeSel?.focus();
+      return;
+    }
+    const color = card.querySelector('[data-card-color][aria-checked="true"]')?.dataset.cardColor || '';
+    const option = card.querySelector('[data-card-option]')?.value || '';
+    if (addToCart({ productId: p.id, color, size, option, qty: 1 })) {
+      const label = [color, size === 'One Size' ? '' : size, option].filter(Boolean).join(', ');
+      toast(`✓ ${p.name}${label ? ' (' + label + ')' : ''} added to your cart`);
+      quick.classList.add('added');
+      quick.textContent = '✓ Added';
+      clearTimeout(quick._t);
+      quick._t = setTimeout(() => { quick.classList.remove('added'); quick.textContent = 'Add to cart'; }, 1400);
     }
   });
 
@@ -478,7 +531,7 @@ function bindProductSheet() {
     }
     if (addToCart({ productId: s.product.id, color: s.color, size: s.size, option: s.option, qty: s.qty })) {
       closeDialog(dlg);
-      toast(`✓ ${s.product.name} added to your list`);
+      toast(`✓ ${s.product.name} added to your cart`);
     }
   });
 
@@ -493,7 +546,7 @@ function bindProductSheet() {
 }
 
 /* ────────────────────────────────────────────────────────────
-   9. REQUEST LIST DRAWER
+   9. CART DRAWER
    ──────────────────────────────────────────────────────────── */
 function renderCart(bump = false) {
   const count = cartCount();
@@ -502,7 +555,7 @@ function renderCart(bump = false) {
   badge.textContent = count;
   badge.classList.toggle('show', count > 0);
   if (bump && count > 0) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
-  $('#cartOpenBtn').setAttribute('aria-label', `Open request list, ${plural(count, 'item')}`);
+  $('#cartOpenBtn').setAttribute('aria-label', `Open cart, ${plural(count, 'item')}`);
 
   const bar = $('#mobileCartBar');
   bar.hidden = count === 0 || $('#cartDrawer').classList.contains('open');
@@ -539,7 +592,7 @@ function setDrawerView(view) {
   $('#viewBag').hidden = view !== 'bag';
   $('#viewCheckout').hidden = view !== 'checkout';
   $('#viewSuccess').hidden = view !== 'success';
-  $('#cartTitle').textContent = view === 'checkout' ? 'Send your request' : view === 'success' ? 'Request sent' : 'Your request list';
+  $('#cartTitle').textContent = view === 'checkout' ? 'Send your request' : view === 'success' ? 'Request sent' : 'Your cart';
 }
 
 function openCart(view = 'bag') {

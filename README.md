@@ -14,9 +14,12 @@ Street-style redesign of jstyles.pro. Prices are gone from the website: customer
   - Tournament Merch (`tournament.html`): Broncos orange and navy blue, with the Warrior Classic 2027 crest.
 - **Easier navigation.** One menu on every page: Home, Shop (the three stores), My Work, Custom, Contact.
   On phones it opens full screen; on a computer, Shop is a dropdown.
-- **No pricing anywhere on the site.** Product cards, the product view, the request list and the
-  form show no prices. The "Bag" is now a **request list**, and every store says
-  "Pricing will be confirmed by email."
+- **No pricing anywhere on the site.** Product cards, the product view, the cart and the
+  form show no prices, and every store says "Pricing will be confirmed by email."
+- **One-page ordering.** Each product card has its own colour swatches and size picker and an
+  **Add to cart** button, so customers add items without leaving the page. The "Cart (n)" bar
+  stays at the bottom of the screen and opens the cart, where they send the order. Tapping the
+  photo or "Details" still opens the full view and size chart.
 - **New My Work page (`work.html`).** Your 4 sample pieces (All Saints Harmonics Hoodie,
   Aqua Tots Quarter Zip front and back, Supervisor Staff Tee, Orange Performance Tee) with
   filters and a full-screen viewer. "Want something like this?" opens the custom form with the
@@ -47,7 +50,7 @@ index.html, work.html, contact.html      jStyles pages (addresses unchanged)
 wos.html, tournament.html, aiden-army.html  store pages (addresses unchanged)
 CNAME                                    keeps jstyles.pro pointed at the site
 css/styles.css                           all the styling
-js/script.js                             products, My Work pieces, request list, forms
+js/script.js                             products, My Work pieces, cart, forms
 apps-script/Code.gs                      paste into Google Apps Script (not used by the site directly)
 images/brand/                            jStyles logo and favicon
 images/logos/                            store crests (WOS, Aiden's Army, 613)

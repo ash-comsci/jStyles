@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261215" />
-  <script defer src="js/script.js?v=20261215"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261216" />
+  <script defer src="js/script.js?v=20261216"></script>
 </head>
 <body data-theme="tournament" data-page="collection" data-collection="tournament">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,8 +42,8 @@
         </ul>
       </nav>
       <div class="header-actions">
-      <button class="list-btn" id="cartOpenBtn" type="button" aria-label="Open request list, 0 items" aria-controls="cartDrawer" aria-expanded="false">
-        <span class="list-ico" aria-hidden="true"></span><span class="list-label">List</span> <span class="cart-count" id="cartCount" aria-hidden="true">0</span>
+      <button class="list-btn" id="cartOpenBtn" type="button" aria-label="Open cart, 0 items" aria-controls="cartDrawer" aria-expanded="false">
+        <span class="list-ico" aria-hidden="true"></span><span class="list-label">Cart</span> <span class="cart-count" id="cartCount" aria-hidden="true">0</span>
       </button>
         <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">
           <span></span><span></span><span></span>
@@ -66,7 +66,7 @@
       <div class="wrap">
         <ol class="order-steps" aria-label="How to order">
           <li><b class="stencil">1</b> Pick size &amp; colour</li>
-          <li><b class="stencil">2</b> Add to your list</li>
+          <li><b class="stencil">2</b> Add to cart</li>
           <li><b class="stencil">3</b> Send request</li>
           <li><b class="stencil">4</b> We email your price</li>
         </ol>
@@ -99,7 +99,7 @@
 
 
   <button class="mobile-cart-bar" id="mobileCartBar" type="button" hidden>
-    <span>Request list (<strong id="mobileCartCount">0</strong>)</span>
+    <span>Cart (<strong id="mobileCartCount">0</strong>)</span>
     <span class="mono">Review &amp; send →</span>
   </button>
 
@@ -140,7 +140,7 @@
             <output id="pdQty">1</output>
             <button type="button" id="pdQtyPlus" aria-label="Increase quantity">+</button>
           </div>
-          <button class="btn btn-accent pd-add" type="button" id="pdAddBtn">Add to request list</button>
+          <button class="btn btn-accent pd-add" type="button" id="pdAddBtn">Add to cart</button>
         </div>
         <p class="pd-stock" id="pdStock" hidden></p>
       </div>
@@ -155,18 +155,18 @@
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="drawer" id="cartDrawer" aria-labelledby="cartTitle" aria-hidden="true" inert>
     <header class="drawer-head">
-      <h2 id="cartTitle">Your request list</h2>
-      <button class="close-btn" type="button" id="cartCloseBtn" aria-label="Close request list">Close ✕</button>
+      <h2 id="cartTitle">Your cart</h2>
+      <button class="close-btn" type="button" id="cartCloseBtn" aria-label="Close cart">Close ✕</button>
     </header>
 
     <div class="drawer-view" id="viewBag">
       <ul class="cart-list" id="cartList"></ul>
       <div class="cart-empty" id="cartEmpty">
-        <p>Your request list is empty.</p>
+        <p>Your cart is empty.</p>
         <button class="btn btn-ghost" type="button" data-close-cart>Keep shopping</button>
       </div>
       <footer class="drawer-foot" id="bagFoot">
-        <div class="total-row"><span class="mono">On your list</span><strong id="cartItemCount">0 items</strong></div>
+        <div class="total-row"><span class="mono">In your cart</span><strong id="cartItemCount">0 items</strong></div>
         <button class="btn btn-accent btn-block" type="button" id="toCheckoutBtn">Send request <span aria-hidden="true">→</span></button>
         <p class="fine-print">No payment now. <span data-pricing-note>Pricing will be confirmed by email.</span></p>
       </footer>
