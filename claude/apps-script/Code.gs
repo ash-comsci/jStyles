@@ -90,6 +90,9 @@ const SEED_PRODUCTS = [
   ['wos-cap', 'Ball Cap', 'WOS Fan Gear', 25, '', true],
   ['wos-snapback', 'Snapback Trucker Cap', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
   ['wos-toque', 'Cuffed Toque', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
+  ['wos-pom-toque', 'Striped Pom Toque', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
+  ['wos-muskoka', 'Ribbed Muskoka Toque', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
+  ['wos-beanie', 'Knit Beanie', 'WOS Fan Gear', '', '', true], // add your price in the Products tab
   ['aa-hoodie', "Aiden's Army Hoodie", "Aiden's Army", 60, '', true],
   ['aa-tee', "Aiden's Army Tee", "Aiden's Army", 25, '', true],
   ['aa-cap', "Aiden's Army Ball Cap", "Aiden's Army", 25, '', true],

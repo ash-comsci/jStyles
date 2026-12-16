@@ -52,7 +52,7 @@ const TYPES = [
   { id: 'all', label: 'All gear' },
   { id: 'hoodie', label: 'Hoodies' },
   { id: 'tee', label: 'Tees & tops' },
-  { id: 'hat', label: 'Hats' },
+  { id: 'hat', label: 'Hats & Toques' },
   { id: 'bottoms', label: 'Bottoms' }
 ];
 
@@ -110,6 +110,19 @@ const PRODUCTS = [
   { id: 'wos-toque', name: 'Cuffed Toque', collection: 'fan-gear', type: 'hat', badge: 'New',
     image: 'products/wos/black_toque.webp', sizes: ONE_SIZE,
     desc: 'Black knit toque with a fold-over cuff and a red leather West Ottawa Soccer patch. One size fits most.' },
+  { id: 'wos-pom-toque', name: 'Striped Pom Toque', collection: 'fan-gear', type: 'hat', badge: 'New',
+    colors: [
+      { name: 'Black & White', hex: 'linear-gradient(135deg, #111111 50%, #f2f2f2 50%)', image: 'products/wos/pom_toque_black_white.webp' },
+      { name: 'Red & Black', hex: 'linear-gradient(135deg, #c8102e 50%, #111111 50%)', image: 'products/wos/pom_toque_red_black.webp' }
+    ],
+    sizes: ONE_SIZE,
+    desc: 'Striped knit toque with a cuff, a pom on top and the red West Ottawa Soccer patch. Pick black and white stripes or a red and white stripe on black. One size fits most.' },
+  { id: 'wos-muskoka', name: 'Ribbed Muskoka Toque', collection: 'fan-gear', type: 'hat', badge: 'New',
+    image: 'products/wos/ribbed_muskoka_toque.webp', sizes: ONE_SIZE,
+    desc: 'Chunky ribbed black toque with a fold-over cuff and the red West Ottawa Soccer patch. One size fits most.' },
+  { id: 'wos-beanie', name: 'Knit Beanie', collection: 'fan-gear', type: 'hat', badge: 'New',
+    image: 'products/wos/knit_beanie.webp', sizes: ONE_SIZE,
+    desc: 'Simple black knit beanie with no cuff and the red West Ottawa Soccer patch. One size fits most.' },
 
   // ── Aiden's Army ─────────────────────────────
   { id: 'aa-hoodie', name: "Aiden's Army Hoodie", collection: 'aiden-army', type: 'hoodie', featured: true,

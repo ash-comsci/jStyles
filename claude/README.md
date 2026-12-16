@@ -24,6 +24,9 @@ Street-style redesign of jstyles.pro. Prices are gone from the website: customer
 - **New WOS items.** Snapback Trucker Cap and Cuffed Toque (both with the red leather patch),
   listed under Hats. Running `setup()` adds their rows to the Products tab with the price left
   blank, so **fill in their prices there** before your order emails can show them.
+- **More WOS toques (Dec 15).** Striped Pom Toque (Black & White or Red & Black), Ribbed Muskoka
+  Toque and Knit Beanie, all under the Hats & Toques filter. The Cuffed Toque now uses your newer
+  photo. Running `setup()` adds their rows to the Products tab with the price left blank.
 - **New tournament item.** Warrior Classic 2027 Hoodie in black and white, listed with the other
   Warrior Classic items on the Tournament page. Its price is also left blank in the Products tab.
 - **Contact page fixed.** `contact.hmtl` is now `contact.html`, with working links and the custom
