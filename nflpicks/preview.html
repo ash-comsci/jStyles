@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Family Pick Club • j-NFLPicks preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102743;--orange:#ff632d;--paper:#faf6ea;--rule:#d6d3c7}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.4 'Segoe UI',sans-serif}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+input{cursor:text}
+button,select{font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #3088ff;outline-offset:3px}
+.wrap{width:min(1080px,92%);margin:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{background:var(--ink);color:var(--paper);border-bottom:1px solid #ffffff30}
+header .row{height:66px}
+.brand{font:italic 24px Impact,sans-serif;letter-spacing:.6px}
+em{color:var(--orange);font-style:inherit}
+small,.tag,h3,.time{font:bold 12px/1.4 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
+.tag{border:1px solid #ffffff70;padding:5px 9px;border-radius:4px}
+.hero{background:var(--ink);color:var(--paper);border-bottom:6px solid var(--orange);overflow:hidden}
+.hero .wrap{position:relative;padding:36px 0 40px}
+.hero small{color:#ffc18a}
+h1,h2,p,h3{margin:0}
+h1,h2,.big{font:normal clamp(64px,8.5vw,112px)/.94 Impact,'Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase}
+h1{margin:12px 0 16px;transform:skew(-6deg);width:fit-content}
+.hero p{color:#d0deea}
+.art{position:absolute;right:0;top:0;height:100%;width:47%}
+main{padding:30px 0 84px}
+.toolbar{padding-bottom:21px;border-bottom:2px solid}
+select{background:transparent;border:0;font:32px Impact,sans-serif;text-transform:uppercase;padding:3px 8px 3px 0}
+.toggle{background:none;border:1px solid #a7aba7;font-size:14px;padding:10px 16px;border-radius:30px}
+.toggle[aria-pressed=true]{background:var(--ink);color:white}
+.layout{display:grid;grid-template-columns:1fr 305px;gap:38px;align-items:start}
+h3{margin:24px 0 10px;display:flex;gap:12px;align-items:center}
+h3:after{content:'';height:1px;background:var(--rule);flex:1}
+.game{display:grid;grid-template-columns:1fr 80px 1fr;align-items:stretch;margin:8px 0;background:#fffdf7;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.team{display:flex;align-items:center;gap:12px;padding:14px;background:none;border:0;text-align:left}
+.team:last-child{flex-direction:row-reverse;text-align:right}
+.team:focus-visible{outline-offset:-4px}
+.team[aria-pressed=true]{background:var(--ink);color:white;box-shadow:inset 0 -4px var(--orange)}
+.team[aria-pressed=true] .shield{background:var(--orange);color:var(--ink);font-size:0}
+.team[aria-pressed=true] .shield:after{content:'✓';font:bold 21px Arial}
+@media(hover:hover){.team[aria-pressed=false]:hover{background:#ffebd7}}
+.shield{display:grid;place-items:center;background:var(--team);color:white;width:48px;height:50px;clip-path:polygon(0 0,100% 0,95% 75%,50% 100%,5% 75%);font:bold 15px Consolas;flex:none;padding-bottom:4px}
+.city{display:block;font-size:12px;font-weight:500;opacity:.8}
+.time{text-align:center;font-size:11px;letter-spacing:0;align-self:center;color:#506075}
+.time b{display:block;font-size:13px;color:var(--ink)}
+aside{position:sticky;top:15px;margin-top:24px;background:var(--ink);color:var(--paper);border-radius:10px;padding:22px;box-shadow:0 5px 0 #c6c4ba}
+.big{font-size:48px;margin:14px 0}
+progress{width:100%;height:10px;accent-color:var(--orange);display:block;margin-bottom:20px}
+aside p{font-size:14px;color:#dce5f3;margin:6px 0 14px}
+aside label{display:block;font-weight:600;font-size:14px}
+input{display:block;width:100%;padding:10px;border:1px solid #ffffff65;background:#ffffff0d;color:white;border-radius:5px;margin-top:6px;min-width:0}
+input::placeholder{color:#c8d2df}
+hr{border:0;border-top:1px dashed #ffffff60;margin:19px 0}
+.action{width:100%;background:var(--orange);border:0;padding:14px;border-radius:5px;color:#111e31}
+.action:hover{background:#ff905c}
+#note{font-size:12px;margin:12px 0 0;text-align:center}
+dialog{color:var(--ink);background:var(--paper);width:min(430px,94%);border:0;border-top:7px solid var(--orange);border-radius:10px;padding:24px;overflow-wrap:anywhere}
+dialog::backdrop{background:#07182dbe}
+h2{font-size:38px;margin:8px 0 15px}
+ol{padding-left:26px}
+li{padding:4px 0;border-bottom:1px solid var(--rule)}
+dialog p{margin-bottom:15px}
+.mobile{display:none}
+[hidden]{display:none!important}
+@media(max-width:900px){
+.layout{display:block} aside{position:static}
+.mobile{display:flex;position:fixed;bottom:0;left:0;width:100%;background:var(--ink);color:white;padding:10px 4% calc(10px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0002}
+.mobile button{width:auto;padding:10px 18px}
+main{padding-bottom:115px}
+}
+@media(max-width:650px){
+header .row{height:52px}.brand{font-size:20px}.tag{font-size:10px}
+.hero .wrap{padding:23px 0}.hero p{font-size:14px;max-width:64%}
+h1{font-size:11vw}.hero small{font-size:10px}
+.art{right:-7%;width:51%;top:4%}
+main{padding-top:16px}.toolbar{padding-bottom:12px}select{font-size:25px}.toggle{padding:8px 12px;font-size:12px}
+.game{grid-template-columns:1fr 56px 1fr}
+.team,.team:last-child{flex-direction:column;justify-content:center;text-align:center;font-size:14px;gap:5px;padding:10px 2px}
+.shield{width:38px;height:38px;font-size:12px}.city{font-size:11px}.time{font-size:10px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row"><div class="brand">j–NFL<em>Picks</em></div><span class="tag">Preview · No submissions</span></div></header>
+<section class="hero"><div class="wrap">
+<small>★ &nbsp; 2026 season &nbsp; / &nbsp; Family edition</small>
+<h1>Family<br><em>Pick Club</em></h1>
+<p>Pick your winners. Claim the couch. Own the bragging rights.</p>
+<svg class="art" viewBox="0 0 500 330" aria-hidden="true">
+<defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#102743" opacity=".35"/></pattern></defs>
+<g transform="rotate(-10 250 165)">
+<circle cx="281" cy="167" r="146" fill="#326597"/><circle cx="281" cy="167" r="146" fill="url(#dots)"/>
+<path stroke="#ff632d" stroke-width="19" d="M0 122H279M54 184H233"/><path stroke="#faf6ea" stroke-width="27" d="M25 153H252"/>
+<g fill="#faf6ea"><path id="star" d="M0-18 5-6 18-6 8 3 11 16 0 9-11 16-8 3-18-6-5-6Z" transform="translate(108 75)"/><path d="M435 182l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1zM105 242l4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z"/></g>
+<g stroke="#102743" stroke-width="9" stroke-linejoin="round">
+<path fill="#ff632d" d="M174 240C92 122 192 26 287 42Q384 54 397 161L313 170L313 214L278 257Z"/>
+<path fill="#faf6ea" d="M251 42Q346 61 359 165L380 161Q368 64 287 42Z" stroke-width="5"/>
+<path d="M163 177Q148 85 244 60" fill="none" stroke="#ffa36b" stroke-width="6"/>
+<path fill="none" stroke="#faf6ea" stroke-width="10" d="M284 198L404 219 392 273 334 269 282 213M319 205L348 270M372 166L368 213"/>
+<circle cx="284" cy="201" r="13" fill="#faf6ea"/>
+</g>
+<path fill="#102743" d="M198 122h61l-4 17h-10l-13 46q-6 24-33 24-22 0-25-21l22-8q2 13 10 5l13-46h-25z"/>
+<path stroke="#faf6ea" stroke-width="4" d="M196 217h36"/>
+</g></svg>
+</div></section>
+<main class="wrap">
+<div class="row toolbar"><select id="week" aria-label="Pick week"></select><button id="filter" class="toggle" aria-pressed="false">Unpicked only</button></div>
+<div class="layout"><section aria-label="Matchups"><div id="games"></div><p id="empty" hidden>Every game picked! Check your score prediction below.</p></section>
+<aside id="ticket"><small>★ Your pick ticket</small>
+<div class="big" id="count" aria-live="polite"></div><progress aria-label="Picks completed"></progress>
+<label>Player name <input id="player" maxlength="36" placeholder="Name or nickname" autocomplete="off"></label>
+<hr><small>Final game tiebreaker</small><p>Predict the final score.</p>
+<div class="row"><label><span id="away"></span><input type="number" min="0" max="99" id="a" inputmode="numeric" placeholder="00"></label>
+<label><span id="home"></span><input type="number" min="0" max="99" id="b" inputmode="numeric" placeholder="00"></label></div>
+<p id="total"></p><button class="action" id="review">Review ticket →</button>
+<p id="note">Preview only. Picks stay in this tab.</p>
+</aside></div>
+</main>
+<div class="row mobile"><strong id="mini"></strong><button class="action" id="jump">My ticket ↓</button></div>
+<dialog aria-labelledby="title"><small>Family Pick Club · Preview</small><h2 id="title"></h2><p id="summary"></p><ol id="list"></ol><p id="score"></p><button class="action" id="back">Back to picks</button></dialog>
+<script>
+const teams = {
+  ARI:["Arizona","Cardinals"], ATL:["Atlanta","Falcons"], BAL:["Baltimore","Ravens"], BUF:["Buffalo","Bills"],
+  CAR:["Carolina","Panthers"], CHI:["Chicago","Bears"], CIN:["Cincinnati","Bengals"], CLE:["Cleveland","Browns"],
+  DAL:["Dallas","Cowboys"], DEN:["Denver","Broncos"], DET:["Detroit","Lions"], GB:["Green Bay","Packers"],
+  HOU:["Houston","Texans"], IND:["Indianapolis","Colts"], JAX:["Jacksonville","Jaguars"], KC:["Kansas City","Chiefs"],
+  LAC:["LA Chargers","Chargers"], LAR:["LA Rams","Rams"], LV:["Las Vegas","Raiders"], MIA:["Miami","Dolphins"],
+  MIN:["Minnesota","Vikings"], NE:["New England","Patriots"], NO:["New Orleans","Saints"], NYG:["NY Giants","Giants"],
+  NYJ:["NY Jets","Jets"], PHI:["Philadelphia","Eagles"], PIT:["Pittsburgh","Steelers"], SEA:["Seattle","Seahawks"],
+  SF:["San Francisco","49ers"], TB:["Tampa Bay","Buccaneers"], TEN:["Tennessee","Titans"], WAS:["Washington","Commanders"]
+};
+const weeks = {6:[["Thursday, Oct. 15","8:15 pm","SEA","DEN"],["Sunday, Oct. 18","9:30 am","HOU","JAX","vs"],["Sunday, Oct. 18","1:00 pm","CHI","ATL"],["Sunday, Oct. 18","1:00 pm","BAL","CLE"],["Sunday, Oct. 18","1:00 pm","TEN","IND"],["Sunday, Oct. 18","1:00 pm","NYJ","NE"],["Sunday, Oct. 18","1:00 pm","NO","NYG"],["Sunday, Oct. 18","1:00 pm","CAR","PHI"],["Sunday, Oct. 18","1:00 pm","PIT","TB"],["Sunday, Oct. 18","4:05 pm","ARI","LAR"],["Sunday, Oct. 18","4:25 pm","LAC","KC"],["Sunday, Oct. 18","4:25 pm","BUF","LV"],["Sunday, Oct. 18","8:20 pm","DAL","GB"],["Monday, Oct. 19","8:15 pm","WAS","SF"]],
+7:[["Thursday, Oct. 22","8:15 pm","NE","CHI"],["Sunday, Oct. 25","9:30 am","PIT","NO","vs"],["Sunday, Oct. 25","1:00 pm","SF","ATL"],["Sunday, Oct. 25","1:00 pm","CLE","TEN"],["Sunday, Oct. 25","1:00 pm","IND","MIN"],["Sunday, Oct. 25","1:00 pm","MIA","NYJ"],["Sunday, Oct. 25","1:00 pm","TB","CAR"],["Sunday, Oct. 25","1:00 pm","CIN","BAL"],["Sunday, Oct. 25","1:00 pm","NYG","HOU"],["Sunday, Oct. 25","4:05 pm","DEN","ARI"],["Sunday, Oct. 25","4:25 pm","GB","DET"],["Sunday, Oct. 25","4:25 pm","LAR","LV"],["Sunday, Oct. 25","8:20 pm","KC","SEA"],["Monday, Oct. 26","8:15 pm","DAL","PHI"]],
+8:[["Thursday, Oct. 29","8:15 pm","CAR","GB"],["Sunday, Nov. 1","1:00 pm","BAL","BUF"],["Sunday, Nov. 1","1:00 pm","TEN","CIN"],["Sunday, Nov. 1","1:00 pm","ARI","DAL"],["Sunday, Nov. 1","1:00 pm","MIN","DET"],["Sunday, Nov. 1","1:00 pm","LV","NYJ"],["Sunday, Nov. 1","1:00 pm","CLE","PIT"],["Sunday, Nov. 1","1:00 pm","ATL","TB"],["Sunday, Nov. 1","1:00 pm","IND","JAX"],["Sunday, Nov. 1","4:05 pm","LAC","LAR"],["Sunday, Nov. 1","4:25 pm","KC","DEN"],["Sunday, Nov. 1","4:25 pm","NE","MIA"],["Sunday, Nov. 1","8:20 pm","PHI","WAS"],["Monday, Nov. 2","8:15 pm","CHI","SEA"]],
+9:[["Thursday, Nov. 5","8:15 pm","JAX","BAL"],["Sunday, Nov. 8","9:30 am","CIN","ATL","vs"],["Sunday, Nov. 8","1:00 pm","DAL","IND"],["Sunday, Nov. 8","1:00 pm","NYJ","KC"],["Sunday, Nov. 8","1:00 pm","DET","MIA"],["Sunday, Nov. 8","1:00 pm","CLE","NO"],["Sunday, Nov. 8","1:00 pm","NYG","PHI"],["Sunday, Nov. 8","1:00 pm","LAR","WAS"],["Sunday, Nov. 8","1:00 pm","DEN","CAR"],["Sunday, Nov. 8","4:05 pm","HOU","LAC"],["Sunday, Nov. 8","4:05 pm","LV","SF"],["Sunday, Nov. 8","4:25 pm","GB","NE"],["Sunday, Nov. 8","4:25 pm","ARI","SEA"],["Sunday, Nov. 8","8:20 pm","TB","CHI"],["Monday, Nov. 9","8:15 pm","BUF","MIN"]],
+10:[["Thursday, Nov. 12","8:15 pm","WAS","NYG"],["Sunday, Nov. 15","9:30 am","NE","DET","vs"],["Sunday, Nov. 15","1:00 pm","KC","ATL"],["Sunday, Nov. 15","1:00 pm","HOU","CLE"],["Sunday, Nov. 15","1:00 pm","MIN","GB"],["Sunday, Nov. 15","1:00 pm","JAX","TEN"],["Sunday, Nov. 15","1:00 pm","MIA","IND"],["Sunday, Nov. 15","1:00 pm","CAR","NO"],["Sunday, Nov. 15","1:00 pm","BUF","NYJ"],["Sunday, Nov. 15","4:05 pm","SEA","LV"],["Sunday, Nov. 15","4:05 pm","LAR","ARI"],["Sunday, Nov. 15","4:25 pm","SF","DAL"],["Sunday, Nov. 15","8:20 pm","PIT","CIN"],["Monday, Nov. 16","8:15 pm","LAC","BAL"]],
+11:[["Thursday, Nov. 19","8:15 pm","IND","HOU"],["Sunday, Nov. 22","1:00 pm","MIA","BUF"],["Sunday, Nov. 22","1:00 pm","NO","CHI"],["Sunday, Nov. 22","1:00 pm","TEN","DAL"],["Sunday, Nov. 22","1:00 pm","TB","DET"],["Sunday, Nov. 22","1:00 pm","ARI","KC"],["Sunday, Nov. 22","1:00 pm","JAX","NYG"],["Sunday, Nov. 22","1:00 pm","BAL","CAR"],["Sunday, Nov. 22","4:05 pm","NYJ","LAC"],["Sunday, Nov. 22","4:25 pm","LV","DEN"],["Sunday, Nov. 22","4:25 pm","PIT","PHI"],["Sunday, Nov. 22","8:20 pm","MIN","SF"],["Monday, Nov. 23","8:15 pm","CIN","WAS"]],
+12:[["Wednesday, Nov. 25","8:00 pm","GB","LAR"],["Thursday, Nov. 26","1:00 pm","CHI","DET"],["Thursday, Nov. 26","4:30 pm","PHI","DAL"],["Thursday, Nov. 26","8:20 pm","KC","BUF"],["Friday, Nov. 27","3:00 pm","DEN","PIT"],["Sunday, Nov. 29","1:00 pm","NO","CIN"],["Sunday, Nov. 29","1:00 pm","LV","CLE"],["Sunday, Nov. 29","1:00 pm","NYG","IND"],["Sunday, Nov. 29","1:00 pm","NYJ","MIA"],["Sunday, Nov. 29","1:00 pm","ATL","MIN"],["Sunday, Nov. 29","1:00 pm","BAL","HOU"],["Sunday, Nov. 29","4:05 pm","TEN","JAX"],["Sunday, Nov. 29","4:25 pm","WAS","ARI"],["Sunday, Nov. 29","4:25 pm","SEA","SF"],["Sunday, Nov. 29","8:20 pm","NE","LAC"],["Monday, Nov. 30","8:15 pm","CAR","TB"]],
+13:[["Thursday, Dec. 3","8:15 pm","KC","LAR"],["Sunday, Dec. 6","1:00 pm","DET","ATL"],["Sunday, Dec. 6","1:00 pm","JAX","CHI"],["Sunday, Dec. 6","1:00 pm","CIN","CLE"],["Sunday, Dec. 6","1:00 pm","WAS","TEN"],["Sunday, Dec. 6","1:00 pm","GB","NO"],["Sunday, Dec. 6","1:00 pm","SF","NYG"],["Sunday, Dec. 6","1:00 pm","LAC","TB"],["Sunday, Dec. 6","4:05 pm","MIA","DEN"],["Sunday, Dec. 6","4:05 pm","PHI","ARI"],["Sunday, Dec. 6","4:25 pm","CAR","MIN"],["Sunday, Dec. 6","4:25 pm","BUF","NE"],["Sunday, Dec. 6","8:20 pm","HOU","PIT"],["Monday, Dec. 7","8:15 pm","DAL","SEA"]],
+14:[["Thursday, Dec. 10","8:15 pm","MIN","NE"],["Sunday, Dec. 13","1:00 pm","ATL","CLE"],["Sunday, Dec. 13","1:00 pm","TEN","DET"],["Sunday, Dec. 13","1:00 pm","CHI","MIA"],["Sunday, Dec. 13","1:00 pm","DEN","NYJ"],["Sunday, Dec. 13","1:00 pm","IND","PHI"],["Sunday, Dec. 13","1:00 pm","HOU","WAS"],["Sunday, Dec. 13","1:00 pm","NO","CAR"],["Sunday, Dec. 13","1:00 pm","TB","BAL"],["Sunday, Dec. 13","4:05 pm","LAC","LV"],["Sunday, Dec. 13","4:25 pm","KC","CIN"],["Sunday, Dec. 13","4:25 pm","LAR","SF"],["Sunday, Dec. 13","4:25 pm","NYG","SEA"],["Sunday, Dec. 13","8:20 pm","BUF","GB"],["Monday, Dec. 14","8:15 pm","PIT","JAX"]],
+15:[["Thursday, Dec. 17","8:15 pm","SF","LAC"],["Saturday, Dec. 19","5:00 pm","SEA","PHI"],["Saturday, Dec. 19","8:20 pm","CHI","BUF"],["Sunday, Dec. 20","1:00 pm","MIA","GB"],["Sunday, Dec. 20","1:00 pm","IND","TEN"],["Sunday, Dec. 20","1:00 pm","CLE","NYG"],["Sunday, Dec. 20","1:00 pm","BAL","PIT"],["Sunday, Dec. 20","1:00 pm","NO","TB"],["Sunday, Dec. 20","1:00 pm","ATL","WAS"],["Sunday, Dec. 20","1:00 pm","CIN","CAR"],["Sunday, Dec. 20","1:00 pm","JAX","HOU"],["Sunday, Dec. 20","4:05 pm","NYJ","ARI"],["Sunday, Dec. 20","4:25 pm","DEN","LV"],["Sunday, Dec. 20","4:25 pm","DAL","LAR"],["Sunday, Dec. 20","8:20 pm","DET","MIN"],["Monday, Dec. 21","8:15 pm","NE","KC"]],
+16:[["Thursday, Dec. 24","8:15 pm","HOU","PHI"],["Friday, Dec. 25","1:00 pm","GB","CHI"],["Friday, Dec. 25","4:30 pm","BUF","DEN"],["Friday, Dec. 25","8:15 pm","LAR","SEA"],["Sunday, Dec. 27","TBD","TB","ATL"],["Sunday, Dec. 27","TBD","CIN","IND"],["Sunday, Dec. 27","TBD","WAS","MIN"],["Sunday, Dec. 27","TBD","CAR","PIT"],["Sunday, Dec. 27","1:00 pm","LAC","MIA"],["Sunday, Dec. 27","1:00 pm","ARI","NO"],["Sunday, Dec. 27","1:00 pm","NE","NYJ"],["Sunday, Dec. 27","4:05 pm","CLE","BAL"],["Sunday, Dec. 27","4:05 pm","TEN","LV"],["Sunday, Dec. 27","4:25 pm","SF","KC"],["Sunday, Dec. 27","8:20 pm","JAX","DAL"],["Monday, Dec. 28","8:15 pm","NYG","DET"]],
+17:[["Thursday, Dec. 31","8:15 pm","BAL","CIN"],["Sunday, Jan. 3","TBD","DEN","NE"],["Sunday, Jan. 3","TBD","KC","LAC"],["Sunday, Jan. 3","TBD","LAR","TB"],["Sunday, Jan. 3","TBD","WAS","JAX"],["Sunday, Jan. 3","1:00 pm","NO","ATL"],["Sunday, Jan. 3","1:00 pm","IND","CLE"],["Sunday, Jan. 3","1:00 pm","NYG","DAL"],["Sunday, Jan. 3","1:00 pm","PIT","TEN"],["Sunday, Jan. 3","1:00 pm","BUF","MIA"],["Sunday, Jan. 3","1:00 pm","MIN","NYJ"],["Sunday, Jan. 3","1:00 pm","SEA","CAR"],["Sunday, Jan. 3","4:05 pm","LV","ARI"],["Sunday, Jan. 3","4:25 pm","DET","CHI"],["Sunday, Jan. 3","8:20 pm","PHI","SF"],["Monday, Jan. 4","8:15 pm","HOU","GB"]],
+18:[["Sunday, Jan. 10","TBD","NYJ","BUF"],["Sunday, Jan. 10","TBD","CLE","CIN"],["Sunday, Jan. 10","TBD","LAC","DEN"],["Sunday, Jan. 10","TBD","DET","GB"],["Sunday, Jan. 10","TBD","JAX","IND"],["Sunday, Jan. 10","TBD","LV","KC"],["Sunday, Jan. 10","TBD","SEA","LAR"],["Sunday, Jan. 10","TBD","CHI","MIN"],["Sunday, Jan. 10","TBD","MIA","NE"],["Sunday, Jan. 10","TBD","TB","NO"],["Sunday, Jan. 10","TBD","PHI","NYG"],["Sunday, Jan. 10","TBD","SF","ARI"],["Sunday, Jan. 10","TBD","DAL","WAS"],["Sunday, Jan. 10","TBD","ATL","CAR"],["Sunday, Jan. 10","TBD","PIT","BAL"],["Sunday, Jan. 10","TBD","TEN","HOU"]]};
+const colours = 'ARI:95263e ATL:9d203b BAL:402476 BUF:1646a0 CAR:08749f CHI:162944 CIN:ba4300 CLE:613715 DAL:164879 DEN:c54c14 DET:096caa GB:205044 HOU:182f42 IND:174883 JAX:006778 KC:b91332 LAC:0073ae LAR:1246ae LV:212121 MIA:006f76 MIN:502d83 NE:193c65 NO:80632f NYG:183f8d NYJ:005f48 PHI:00545b PIT:222222 SEA:12365a SF:a71c26 TB:b51d2a TEN:244a78 WAS:702134';
+const palette=Object.fromEntries(colours.split(' ').map(s=>s.split(':')));
+const $=id=>document.getElementById(id);
+const week=$('week'), box=$('games'), filter=$('filter'), modal=document.querySelector('dialog');
+const drafts={};
+let games,draft,only=false;
+for(const n of Object.keys(weeks)) week.add(new Option('Week '+n,n));
+week.value='15';
+function team(code,i){
+  const [city,name]=teams[code];
+  return `<button class="team" data-code="${code}" aria-pressed="${draft.picks[i]===code}" style="--team:#${palette[code]}"><span class="shield" aria-hidden="true">${code}</span><span><span class="city">${city}</span>${name}</span></button>`;
+}
+function load(){
+  games=weeks[week.value];
+  draft=drafts[week.value]??={picks:{},a:'',b:''};
+  only=false;
+  $('a').value=draft.a;
+  $('b').value=draft.b;
+  $('away').textContent=games.at(-1)[2];
+  $('home').textContent=games.at(-1)[3];
+  box.innerHTML=games.map(([day,time,away,home,vs],i)=>
+    (games[i-1]?.[0]!==day?'<h3>'+day+'</h3>':'')+
+    `<div class="game" data-i="${i}" role="group" aria-label="${day} ${time}">${team(away,i)}<span class="time">${time}<b>${vs||'@'}</b></span>${team(home,i)}</div>`).join('');
+  update();
+}
+function update(){
+  const n=Object.keys(draft.picks).length;
+  $('count').textContent=n+' / '+games.length+' picks';
+  $('mini').textContent=$('count').textContent;
+  const bar=document.querySelector('progress');
+  bar.max=games.length;bar.value=n;
+  filter.setAttribute('aria-pressed',only);
+  box.querySelectorAll('.game').forEach(row=>row.hidden=only&&!!draft.picks[row.dataset.i]);
+  for(const h of box.querySelectorAll('h3')){
+    let row=h.nextElementSibling;
+    while(row?.hidden && row.matches('.game'))row=row.nextElementSibling;
+    h.hidden=!row?.matches('.game');
+  }
+  $('empty').hidden=!(only&&n===games.length);
+  const valid=['a','b'].every(k=>$(k).value!==''&&$(k).validity.valid);
+  $('total').textContent=valid?'Total points · '+(+draft.a + +draft.b):'Enter both scores from 0 to 99.';
+}
+box.onclick=e=>{
+  const btn=e.target.closest('button');
+  if(!btn)return;
+  const row=btn.parentElement;
+  draft.picks[row.dataset.i]=btn.dataset.code;
+  for(const b of row.querySelectorAll('button'))b.setAttribute('aria-pressed',b===btn);
+  update();
+  if(only)(box.querySelector('.game:not([hidden]) button')||$('player')).focus();
+};
+filter.onclick=()=>{only=!only;update()};
+week.onchange=load;
+for(const k of ['a','b'])$(k).oninput=()=>{draft[k]=$(k).value;update()};
+$('jump').onclick=()=>$('ticket').scrollIntoView({block:'center'});
+$('review').onclick=()=>{
+  $('title').textContent=($('player').value.trim()||'Guest')+' · Week '+week.value;
+  $('summary').textContent=$('count').textContent+' · Nothing submitted';
+  $('list').replaceChildren(...games.map(([, ,a,b],i)=>{
+    const item=document.createElement('li');
+    const pick=draft.picks[i];
+    item.textContent=a+' / '+b+' — '+(pick?teams[pick][1]:'Still open');
+    return item;
+  }));
+  $('score').textContent=$('total').textContent.startsWith('Total')?
+    $('away').textContent+' '+draft.a+' – '+$('home').textContent+' '+draft.b+' · '+$('total').textContent:'Tiebreaker still open';
+  modal.showModal();modal.scrollTop=0;
+};
+$('back').onclick=()=>modal.close();
+load();
+</script>
+</body>
+</html>
