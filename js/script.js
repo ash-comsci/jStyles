@@ -113,10 +113,11 @@ const PRODUCTS = [
   { id: 'wos-pom-toque', name: 'Striped Pom Toque', collection: 'fan-gear', type: 'hat', badge: 'New',
     colors: [
       { name: 'Black & White', hex: 'linear-gradient(135deg, #111111 50%, #f2f2f2 50%)', image: 'products/wos/pom_toque_black_white.webp' },
-      { name: 'Red & Black', hex: 'linear-gradient(135deg, #c8102e 50%, #111111 50%)', image: 'products/wos/pom_toque_red_black.webp' }
+      { name: 'Red & Black', hex: 'linear-gradient(135deg, #c8102e 50%, #111111 50%)', image: 'products/wos/pom_toque_red_black.webp' },
+      { name: 'Grey & White', hex: 'linear-gradient(135deg, #656569 50%, #f2f2f2 50%)', image: 'products/wos/pom_toque_grey_white.webp' }
     ],
     sizes: ONE_SIZE,
-    desc: 'Striped knit toque with a cuff, a pom on top and the red West Ottawa Soccer patch. Pick black and white stripes or a red and white stripe on black. One size fits most.' },
+    desc: 'Striped knit toque with a cuff, a pom on top and the red West Ottawa Soccer patch. Choose Black & White, Red & Black or Grey & White. One size fits most.' },
   { id: 'wos-muskoka', name: 'Ribbed Muskoka Toque', collection: 'fan-gear', type: 'hat', badge: 'New',
     image: 'products/wos/ribbed_muskoka_toque.webp', sizes: ONE_SIZE,
     desc: 'Chunky ribbed black toque with a fold-over cuff and the red West Ottawa Soccer patch. One size fits most.' },
