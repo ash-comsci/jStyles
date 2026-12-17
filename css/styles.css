@@ -720,6 +720,14 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .72); }
 .footer-col { display: grid; gap: 10px; align-content: start; }
 .footer-col a { text-decoration: none; color: #ece7dc; font-weight: 500; }
 .footer-col a:hover { color: var(--accent-text); }
+.footer-col .instagram-link {
+  display: inline-flex; align-items: center; gap: 9px; justify-self: start;
+  padding: 9px 12px; border: 1px solid var(--accent); margin-top: 4px;
+  font-size: .82rem; line-height: 1.3;
+}
+.instagram-link svg { flex-shrink: 0; color: var(--accent-text); }
+.instagram-link strong { font-size: 1rem; }
+.footer-col .instagram-link:is(:hover, :focus-visible) { background: #22252b; color: white; }
 .footer-base { padding: 16px 0 calc(90px + env(safe-area-inset-bottom)); border-top: 1px solid #22252b; color: #8c877e; }
 
 /* ─── Toasts ────────────────────────────────────────────── */
@@ -740,9 +748,8 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .72); }
   .work-grid { grid-template-columns: repeat(3, 1fr); gap: 30px 22px; }
   .order-steps { grid-template-columns: repeat(4, 1fr); }
   .store-logo-wrap { width: 170px; }
-  .contact-cards { grid-template-columns: repeat(2, minmax(0, 340px)); }
   .form-card { padding: 26px 24px; }
-  .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+  .footer-grid { grid-template-columns: repeat(2, 1fr); }
   .footer-base { padding-bottom: 20px; }
   dialog.sheet { width: min(94vw, 920px); max-height: 88vh; margin: auto; border: 2px solid var(--line); border-top: 4px solid var(--accent); box-shadow: 10px 10px 0 var(--accent); }
   .pd-layout, .wk-layout { display: grid; grid-template-columns: 1.05fr 1fr; }
@@ -755,6 +762,11 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .72); }
 /* ════════════════════════════════════════════════════════════
    Desktop ≥ 1000px
    ════════════════════════════════════════════════════════════ */
+@media (min-width: 900px) {
+  .contact-cards { grid-template-columns: repeat(3, minmax(0, 340px)); }
+  .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+}
+
 @media (min-width: 1000px) {
   :root { --header-h: 76px; }
   .brand img { width: 136px; }
