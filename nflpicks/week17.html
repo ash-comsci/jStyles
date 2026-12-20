@@ -28,7 +28,7 @@
           <p class="schedule-note">No byes this week. All times Eastern.<br>Matchups and times from your Week 17 pick sheet.</p>
         </div>
         <aside class="sidebar">
-          <section class="ticket"><div class="ticket-heading"><span>YOUR PICK TICKET</span><span aria-hidden="true">↗</span></div><div class="progress-count"><strong id="picked-count">0</strong><span>/ 16 picked</span></div><progress id="pick-progress" value="0" max="16" aria-label="Games picked"></progress><p id="progress-message" role="status">Your winning week starts with one pick.</p><div class="ticket-rule"></div><h2><span class="step">03</span> Monday night finale</h2><p class="score-help">Call the final score.<br>The combined total is your tiebreaker.</p><div class="score-inputs"><label for="away-score"><span class="score-code">HOU</span><span>Texans</span><input id="away-score" name="awayScore" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—" required></label><span class="score-dash" aria-hidden="true">:</span><label for="home-score"><span class="score-code">GB</span><span>Packers</span><input id="home-score" name="homeScore" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—" required></label></div><div class="total"><span>Combined points</span><strong id="total-points" aria-live="polite">—</strong></div><p id="form-message" class="form-message" role="status">Enter your name, pick all 16 games, and add the final score.</p><button class="submit-button" type="submit">Submit picks <span aria-hidden="true">↗</span></button><p class="preview-caption">Preview only · Review your complete ticket</p></section>
+          <section class="ticket"><div class="ticket-heading"><span>YOUR PICK TICKET</span><span aria-hidden="true">↗</span></div><div class="progress-count"><strong id="picked-count">0</strong><span>/ 16 picked</span></div><progress id="pick-progress" value="0" max="16" aria-label="Games picked"></progress><p id="progress-message" role="status">Your winning week starts with one pick.</p><div class="ticket-rule"></div><h2><span class="step">03</span> Monday night finale</h2><p class="score-help">Call the final score.<br>The combined total is your tiebreaker.</p><div class="score-inputs"><label for="away-score"><span class="score-code">HOU</span><span>Texans</span><input id="away-score" name="awayScore" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—" required></label><span class="score-dash" aria-hidden="true">:</span><label for="home-score"><span class="score-code">GB</span><span>Packers</span><input id="home-score" name="homeScore" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="—" required></label></div><div class="total"><span>Combined points</span><strong id="total-points" aria-live="polite">—</strong></div><p id="form-message" class="form-message" role="status">Enter your name, pick all 16 games, star one winner, and add the final score.</p><button class="submit-button" type="submit">Submit picks <span aria-hidden="true">↗</span></button><p class="preview-caption">Preview only · Review your complete ticket</p></section>
           <div class="family-note"><span aria-hidden="true">★</span><p>Trust your gut.<br><strong>Prepare to hear about it at dinner.</strong></p></div>
         </aside>
       </div>
@@ -107,14 +107,29 @@ function validScore(input) {
   return input.value !== "" && Number.isInteger(input.valueAsNumber) && input.valueAsNumber >= 0 && input.valueAsNumber <= 99;
 }
 
+const starChoice=document.createElement('select');
+starChoice.required=true;
+starChoice.style.cssText='display:block;width:100%;padding:12px;margin:8px 0 16px;font-size:16px;color:#002244;background:white';
+const starLabel=document.createElement('label');
+starLabel.textContent='★ Star pick · Double points';
+starLabel.append(starChoice);
+form.querySelector('button[type="submit"]').before(starLabel);
+nameInput.maxLength=53;
 function updateTicket() {
+  const chosen=starChoice.value;
+  starChoice.replaceChildren(new Option('Select one of your winners',''));
+  games.forEach(game=>{
+    const team=picks.get(game.id);
+    if(team)starChoice.add(new Option(teams[team][1],team));
+  });
+  if([...picks.values()].includes(chosen))starChoice.value=chosen;
   nameInput.setCustomValidity(nameInput.value.trim() ? "" : "Please enter your name or nickname.");
   document.querySelector("#picked-count").textContent = picks.size;
   document.querySelector("#pick-progress").value = picks.size;
   document.querySelector("#progress-message").textContent = picks.size === games.length ? "All winners picked. That’s your game plan!" : picks.size === 0 ? "Your winning week starts with one pick." : `${games.length-picks.size} ${games.length-picks.size===1?"game":"games"} to go. Keep those picks coming.`;
   const scoresReady = validScore(awayScore) && validScore(homeScore);
   document.querySelector("#total-points").textContent = scoresReady ? awayScore.valueAsNumber + homeScore.valueAsNumber : "—";
-  if (!sending) document.querySelector("#form-message").textContent = nameInput.value.trim() && picks.size === games.length && scoresReady ? (APPS_SCRIPT_URL ? "Your ticket is complete. Ready to send!" : "Your ticket is complete. Submit to see your preview!") : "Enter your name, pick all 16 games, and add the final score.";
+  if (!sending) document.querySelector("#form-message").textContent = nameInput.value.trim() && picks.size === games.length && scoresReady && starChoice.value ? (APPS_SCRIPT_URL ? "Your ticket is complete. Ready to send!" : "Your ticket is complete. Submit to see your preview!") : "Enter your name, pick all 16 games, star one winner, and add the final score.";
 }
 
 form.addEventListener("change",event=>{
@@ -126,7 +141,7 @@ form.addEventListener("input",updateTicket);
 // Payload consumed by Code.gs.
 function buildSubmission() {
   return {
-    recipient:EMAIL_RECIPIENT, week:WEEK, year:YEAR, playerName:nameInput.value.trim(), playerEmail:emailInput.value.trim(),
+    recipient:EMAIL_RECIPIENT, week:WEEK, year:YEAR, playerName:nameInput.value.replaceAll('★','').trim()+' ★ '+starChoice.value, playerEmail:emailInput.value.trim(),
     picks:games.map(game=>({gameId:game.id,matchup:`${teams[game.away][0]} ${game.separator} ${teams[game.home][0]}`,selectedTeam:picks.get(game.id),selectedName:teams[picks.get(game.id)][0].endsWith(teams[picks.get(game.id)][1]) ? teams[picks.get(game.id)][0] : teams[picks.get(game.id)].join(" ")})),
     mondayNight:{awayTeam:"Houston Texans",awayScore:awayScore.valueAsNumber,homeTeam:"Green Bay Packers",homeScore:homeScore.valueAsNumber,totalPoints:awayScore.valueAsNumber+homeScore.valueAsNumber}
   };
