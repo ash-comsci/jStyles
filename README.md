@@ -3,6 +3,12 @@
 Street-style redesign of jstyles.pro. Prices are gone from the website: customers send an
 **order request**, and you confirm the price by email.
 
+## Store visibility (December 22, 2026)
+WOS Fan Gear and Tournament Merch are hidden from navigation, footers and store tiles.
+Aiden's Army and Custom Merch remain listed. The original store pages and ordering code
+are retained for existing direct links and QR codes. To list the stores again, restore their
+navigation/footer links and set `listed` to true in `COLLECTIONS` in `js/script.js`.
+
 ## What changed
 - **New look, one style across the site.** Bold condensed type, caution-tape strip, stickers,
   stencil numbers, retro stripes and a light grain. Built phone-first.

@@ -811,10 +811,9 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .72); }
   .hero-grid { grid-template-columns: 1.15fr .85fr; align-items: center; padding-bottom: 40px; }
   .hero-art { min-height: 240px; }
   .hero-num { font-size: 6rem; }
-  .tile-grid { grid-template-columns: repeat(4, 1fr); }
-  .tile-grid .store-tile { grid-template-columns: 1fr; align-content: start; min-height: 320px; padding: 26px 22px; }
+  .tile-grid .store-tile { grid-template-columns: 130px minmax(0, 1fr); align-content: center; min-height: 180px; padding: 26px 22px; }
   .tile-grid .tile-logo, .tile-grid .tile-mark { width: 130px; height: 130px; }
-  .more .tile-grid { grid-template-columns: repeat(3, 1fr); }
+  .tile-grid > :only-child { grid-column: 1 / -1; }
   .steps { grid-template-columns: repeat(4, 1fr); }
   .cta-grid { grid-template-columns: 1.3fr 1fr; }
   .cta-grid .btn-big { grid-column: 1 / -1; justify-self: start; }

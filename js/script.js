@@ -38,13 +38,14 @@ const CONFIG = {
 /* ────────────────────────────────────────────────────────────
    2. STORES
    theme → colours for the tile and the store page (see styles.css)
+   listed: false → hide store links; preserve direct store URLs and ordering
    ──────────────────────────────────────────────────────────── */
 const COLLECTIONS = [
-  { id: 'fan-gear', page: 'wos.html', theme: 'wos', num: '01', name: 'WOS Fan Gear', eyebrow: 'West Ottawa Soccer',
+  { id: 'fan-gear', listed: false, page: 'wos.html', theme: 'wos', num: '01', name: 'WOS Fan Gear', eyebrow: 'West Ottawa Soccer',
     blurb: 'Official club fan gear: hoodies, tees, tanks, sweats and caps.', image: 'logos/wos_logo.webp' },
-  { id: 'tournament', page: 'tournament.html', theme: 'tournament', num: '02', name: 'Tournament Merch', eyebrow: 'Event drops',
+  { id: 'tournament', listed: false, page: 'tournament.html', theme: 'tournament', num: '02', name: 'Tournament Merch', eyebrow: 'Event drops',
     blurb: 'Limited-run merch from the tournaments we kit out.', image: 'logos/wc27_logo.webp' },
-  { id: 'aiden-army', page: 'aiden-army.html', theme: 'aiden', num: '03', name: "Aiden's Army", eyebrow: 'Fundraiser',
+  { id: 'aiden-army', page: 'aiden-army.html', theme: 'aiden', num: '01', name: "Aiden's Army", eyebrow: 'Fundraiser',
     blurb: 'Fundraiser apparel. Wear it and show your support.', image: 'logos/aiden.webp' }
 ];
 
@@ -272,7 +273,7 @@ function storeTile(c) {
 
 const CUSTOM_TILE = `
     <a class="store-tile theme-jstyles custom-tile" href="contact.html#custom">
-      <span class="tile-num stencil" aria-hidden="true">04</span>
+      <span class="tile-num stencil" aria-hidden="true">02</span>
       <span class="tile-mark" aria-hidden="true">JS</span>
       <span class="tile-copy">
         <span class="tile-eyebrow">Made for you</span>
@@ -284,7 +285,7 @@ const CUSTOM_TILE = `
 
 function renderStoreTiles(target, exceptId) {
   if (!target) return;
-  target.innerHTML = COLLECTIONS.filter(c => c.id !== exceptId).map(storeTile).join('') + CUSTOM_TILE;
+  target.innerHTML = COLLECTIONS.filter(c => c.listed !== false && c.id !== exceptId).map(storeTile).join('') + CUSTOM_TILE;
 }
 
 /* ────────────────────────────────────────────────────────────
